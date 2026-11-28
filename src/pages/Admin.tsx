@@ -102,8 +102,14 @@ const Admin = () => {
   const [pinError, setPinError] = useState("");
   const [pinChecking, setPinChecking] = useState(false);
   useEffect(() => {
-    setPinUnlocked(Boolean(user && sessionStorage.getItem("admin_pin_ok") === user.id));
-  }, [user]);
+    let cancelled = false;
+    setPinUnlocked(false);
+    if (!user || !isAdmin) return;
+    supabase.rpc("admin_pin_verified" as any).then(({ data }) => {
+      if (!cancelled) setPinUnlocked(data === true);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id, isAdmin]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [pendingSupporters, setPendingSupporters] = useState<PendingSupporter[]>([]);
   const [clickStats, setClickStats] = useState<ClickStat[]>([]);
@@ -741,7 +747,6 @@ const Admin = () => {
         if (error) {
           setPinError("Unable to verify access right now. Please wait a moment and try again.");
         } else if (data === true) {
-          sessionStorage.setItem("admin_pin_ok", user?.id ?? "");
           setPinUnlocked(true);
         } else {
           setPinError("Incorrect password");

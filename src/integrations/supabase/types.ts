@@ -56,6 +56,27 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_pin_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_settings: {
         Row: {
           id: number
@@ -1151,6 +1172,7 @@ export type Database = {
         Args: { _email: string; _expires_at?: string; _plan?: string }
         Returns: Json
       }
+      admin_pin_verified: { Args: never; Returns: boolean }
       admin_send_direct_message: {
         Args: {
           _body: string
