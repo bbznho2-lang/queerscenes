@@ -491,7 +491,13 @@ const Admin = () => {
       _premium_expires_at: premiumExpiresAt,
     });
 
-    if (error) throw new Error(error.message || "Error updating");
+    if (error) {
+      if ((error.message || "").includes("not authorized")) {
+        setPinUnlocked(false);
+        throw new Error("Your admin session expired. Enter the admin password again and retry.");
+      }
+      throw new Error(error.message || "Error updating");
+    }
     const updated = Array.isArray(data) ? data[0] : data;
     if (!updated) throw new Error("Profile not found");
 
