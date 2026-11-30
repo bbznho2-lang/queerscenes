@@ -354,6 +354,8 @@ const Index = () => {
     setIsForgot(false);
   };
 
+  const [confirmNotice, setConfirmNotice] = useState<string | null>(null);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isForgot) { await handleForgotPassword(e); return; }
@@ -372,12 +374,19 @@ const Index = () => {
         const { error } = await signUp(email, password, firstName.trim(), lastName.trim());
         if (error) { toast.error(error.message); return; }
         toast.success("Account created! Check your email and click the confirmation link, then sign in.");
+        setConfirmNotice(email);
         setIsSignUp(false);
         setLoading(false);
         return;
       }
       const { error } = await signIn(email, password);
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        if (/not confirmed/i.test(error.message)) {
+          setConfirmNotice(email);
+          toast.error("Please confirm your email first. We sent a link to your inbox.");
+        } else toast.error(error.message);
+        return;
+      }
       if (rememberMe) {
         localStorage.setItem("qs_remember_email", email);
         localStorage.setItem("qs_remember_me", "true");
@@ -587,6 +596,12 @@ const Index = () => {
                   {isForgot ? "Enter your email to receive a reset link" : isSignUp ? "Join the community" : "Log in to explore our catalog"}
                 </p>
               </div>
+              {confirmNotice && !isSignUp && !isForgot && (
+                <div role="status" className="mb-4 rounded-lg border border-[#a855f7]/50 bg-[#a855f7]/10 p-3 text-sm text-[var(--t1)]">
+                  <p className="font-semibold">📩 Check your inbox</p>
+                  <p className="text-[var(--t2)] mt-1">We sent a confirmation email to <strong className="text-[var(--t1)]">{confirmNotice}</strong>. Click the link in it to confirm your email, then sign in here. Can't find it? Check your spam folder.</p>
+                </div>
+              )}
               <form onSubmit={handleLogin} className="space-y-4">
                 {showNameFields && !isForgot && (
                   <div className="grid grid-cols-2 gap-3">
@@ -608,7 +623,7 @@ const Index = () => {
                   <div className="space-y-1">
                     <label className="text-xs font-semibold tracking-wider uppercase text-[var(--t2)]">Password</label>
                     <div className="relative">
-                      <Input type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="qs-input pr-10" required minLength={isSignUp ? 8 : undefined} maxLength={72} aria-describedby={isSignUp ? "signup-password-requirements" : undefined} />
+                      <Input type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="qs-input pr-10" required minLength={isSignUp ? 6 : undefined} maxLength={72} aria-describedby={isSignUp ? "signup-password-requirements" : undefined} />
                       <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--t2)] hover:text-[var(--t1)]">
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>

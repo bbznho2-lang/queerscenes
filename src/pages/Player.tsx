@@ -815,7 +815,7 @@ const Player = () => {
                     onChange={(e) => setSignupPassword(e.target.value)}
                     className="w-full rounded-lg bg-card border border-border px-3 py-2 text-sm focus:outline-none focus:border-primary"
                     required
-                    minLength={paywallMode === "signup" ? 8 : undefined}
+                    minLength={paywallMode === "signup" ? 6 : undefined}
                     maxLength={72}
                     aria-describedby={paywallMode === "signup" ? "paywall-password-requirements" : undefined}
                   />
