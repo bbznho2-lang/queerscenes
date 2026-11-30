@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PASSWORD_REQUIREMENTS = "Use at least 6 characters, including a number.";
+export const PASSWORD_REQUIREMENTS = "Use at least 6 characters, including a number. Avoid common passwords like 123456.";
 
 export const passwordSchema = z
   .string()
