@@ -53,6 +53,19 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Partnership request not found' }, 404)
   }
 
+  // Claim the one-time notification atomically; repeat calls with the same ID send nothing.
+  const { data: claimed, error: claimError } = await supabase
+    .from('partnership_requests')
+    .update({ notified_at: new Date().toISOString() })
+    .eq('id', requestId)
+    .is('notified_at', null)
+    .eq('honeypot', '')
+    .select('id')
+    .maybeSingle()
+  if (claimError || !claimed) {
+    return jsonResponse({ success: true, suppressed: true })
+  }
+
   // Honeypot-filled submissions are stored but never emailed.
   const templateData = {
     name: request.name,

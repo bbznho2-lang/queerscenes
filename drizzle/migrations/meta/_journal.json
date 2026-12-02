@@ -134,6 +134,13 @@
       "when": 1796194026492,
       "tag": "0018_hide_completed_requests_only_from_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796195689634,
+      "tag": "0019_partnership_notified_at",
+      "breakpoints": true
     }
   ]
 }

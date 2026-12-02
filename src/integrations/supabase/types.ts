@@ -602,6 +602,7 @@ export type Database = {
           link: string | null
           message: string
           name: string
+          notified_at: string | null
           status: string
         }
         ComputedFields: never
@@ -614,6 +615,7 @@ export type Database = {
           link?: string | null
           message: string
           name: string
+          notified_at?: string | null
           status?: string
         }
         Update: {
@@ -625,6 +627,7 @@ export type Database = {
           link?: string | null
           message?: string
           name?: string
+          notified_at?: string | null
           status?: string
         }
         Relationships: []
