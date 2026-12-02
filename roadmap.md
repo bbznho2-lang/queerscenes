@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Cancellation feedback survey
-- [ ] Add the requested English multi-select survey before cancellation portal access, preserving direct renewal.
-- [ ] Save responses and show their reasons in the existing admin cancellation activity.
-- [ ] Test validation, submission and the resulting portal step.
+- [x] Add the requested English multi-select survey before cancellation portal access, preserving direct renewal.
+- [x] Save responses and show their reasons in the existing admin cancellation activity.
+- [x] Test validation, signed-in submission and the resulting portal step on desktop and mobile; ten focused tests passed and test events were removed.
 
 ## Wishlist admin removal
 - [x] Separate admin queue removal from the public wishlist; seven focused tests passed. Live admin removal could not be exercised because the PIN was rejected.

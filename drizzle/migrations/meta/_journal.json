@@ -141,6 +141,13 @@
       "when": 1796195689634,
       "tag": "0019_partnership_notified_at",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796201271287,
+      "tag": "0020_allow_cancellation_survey_events",
+      "breakpoints": true
     }
   ]
 }
