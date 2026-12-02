@@ -24,12 +24,12 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Server configuration error' }, 500)
   }
 
-  let requestId: string
+  let notifyToken: string
   try {
     const body = await req.json()
-    requestId = body.requestId
-    if (typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(requestId)) {
-      return jsonResponse({ error: 'requestId is required' }, 400)
+    notifyToken = body.notifyToken
+    if (typeof notifyToken !== 'string' || !/^[0-9a-f-]{36}$/i.test(notifyToken)) {
+      return jsonResponse({ error: 'notifyToken is required' }, 400)
     }
   } catch {
     return jsonResponse({ error: 'Invalid JSON in request body' }, 400)
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   const { data: request, error: lookupError } = await supabase
     .from('partnership_requests')
     .select('id, name, email, kind, link, message, created_at')
-    .eq('id', requestId)
+    .eq('notify_token', notifyToken)
     .maybeSingle()
 
   if (lookupError || !request) {
@@ -57,7 +57,8 @@ Deno.serve(async (req) => {
   const { data: claimed, error: claimError } = await supabase
     .from('partnership_requests')
     .update({ notified_at: new Date().toISOString() })
-    .eq('id', requestId)
+    .eq('id', request.id)
+    .eq('notify_token', notifyToken)
     .is('notified_at', null)
     .eq('honeypot', '')
     .select('id')
@@ -78,7 +79,7 @@ Deno.serve(async (req) => {
   try {
     const result = await sendTemplateEmail('partnership-request', request.email, {
       templateData,
-      idempotencyKey: `partnership-${requestId}`,
+      idempotencyKey: `partnership-${request.id}`,
     })
     const { error: logError } = await supabase.from('email_send_log').insert({
       message_id: null,

@@ -33,7 +33,7 @@ export default function PartnershipsSection() {
       return;
     }
     setSending(true);
-    const { data: insertedId, error: insertError } = await supabase.rpc("submit_partnership_request", {
+    const { data: notifyToken, error: insertError } = await supabase.rpc("submit_partnership_request", {
       p_name: name.trim(),
       p_email: email.trim().toLowerCase(),
       p_kind: kind,
@@ -47,9 +47,9 @@ export default function PartnershipsSection() {
       return;
     }
     setSent(true);
-    if (insertedId) {
+    if (notifyToken) {
       void supabase.functions.invoke("notify-partnership-request", {
-        body: { requestId: insertedId },
+        body: { notifyToken },
       }).catch(() => {});
     }
   };
