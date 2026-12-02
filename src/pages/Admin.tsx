@@ -592,7 +592,13 @@ const Admin = () => {
         _plan: premiumPlan,
         _expires_at: expiresIso,
       } as never);
-      if (error) throw error;
+      if (error) {
+        if (/not authorized/i.test(error.message)) {
+          setPinUnlocked(false);
+          throw new Error("Your admin session expired. Enter the admin password again and retry.");
+        }
+        throw error;
+      }
       const status = (data as { status?: string } | null)?.status;
       const until = ` until ${formatSpDate(expiresIso)}`;
       if (status === "active") {
@@ -622,7 +628,13 @@ const Admin = () => {
         _plan: managePlan,
         _expires_at: expiresIso,
       } as never);
-      if (error) throw error;
+      if (error) {
+        if (/not authorized/i.test(error.message)) {
+          setPinUnlocked(false);
+          throw new Error("Your admin session expired. Enter the admin password again and retry.");
+        }
+        throw error;
+      }
       toast.success(`Supporter access saved for ${emailTrimmed}. It applies as soon as they sign up again.`);
       setManagingDeletion(null);
       setManageUntil("");

@@ -120,6 +120,13 @@
       "when": 1795892922145,
       "tag": "0016_server_side_admin_pin_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796180157983,
+      "tag": "0017_require_pin_for_email_supporter_grant",
+      "breakpoints": true
     }
   ]
 }
