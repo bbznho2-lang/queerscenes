@@ -10,7 +10,8 @@ export type SupporterEventType =
   | "checkout_session_created"
   | "checkout_completed"
   | "watch_free_fallback_click"
-  | "billing_portal_opened";
+  | "billing_portal_opened"
+  | "cancellation_survey_submitted";
 
 export interface TrackSupporterEventParams {
   event_type: SupporterEventType;

@@ -12,10 +12,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import SupportDialog from "@/components/SupportDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { trackSupporterEvent } from "@/lib/supporter-tracking";
+import {
+  CANCELLATION_REASONS,
+  OTHER_CANCELLATION_REASON,
+  validateCancellationSurvey,
+} from "@/lib/cancellation-survey";
 
 const BILLING_PORTAL_URL = "https://billing.stripe.com/p/login/aFaaEY4o4gKC1MXf2xg3600";
 
@@ -45,6 +52,12 @@ const ManageSubscription = () => {
   const [profileLoading, setProfileLoading] = useState(true);
   const [confirmPortal, setConfirmPortal] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const [surveyStep, setSurveyStep] = useState<"questions" | "portal">("questions");
+  const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
+  const [otherReason, setOtherReason] = useState("");
+  const [surveyError, setSurveyError] = useState("");
+  const [surveySubmitting, setSurveySubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -89,6 +102,47 @@ const ManageSubscription = () => {
       },
     });
     window.location.assign(BILLING_PORTAL_URL);
+  };
+
+  const openCancellationSurvey = () => {
+    setSurveyStep("questions");
+    setSurveyError("");
+    setSurveyOpen(true);
+  };
+
+  const toggleReason = (reasonId: string, checked: boolean) => {
+    setSelectedReasons((current) => checked
+      ? [...new Set([...current, reasonId])]
+      : current.filter((id) => id !== reasonId));
+    setSurveyError("");
+  };
+
+  const submitSurvey = async () => {
+    const validationError = validateCancellationSurvey(selectedReasons, otherReason);
+    if (validationError) {
+      setSurveyError(validationError);
+      return;
+    }
+
+    setSurveySubmitting(true);
+    setSurveyError("");
+    const result = await trackSupporterEvent(supabase, {
+      event_type: "cancellation_survey_submitted",
+      source: "manage_subscription",
+      metadata: {
+        plan: summary?.premium_plan ?? null,
+        subscription_status: status,
+        reasons: selectedReasons,
+        other_reason: selectedReasons.includes(OTHER_CANCELLATION_REASON) ? otherReason.trim() : null,
+      },
+    });
+    setSurveySubmitting(false);
+
+    if (!result.ok) {
+      setSurveyError("We couldn't save your response. Please try again.");
+      return;
+    }
+    setSurveyStep("portal");
   };
 
   return (
@@ -175,7 +229,7 @@ const ManageSubscription = () => {
             <Button className="qs-btn-primary h-12 w-full sm:w-auto sm:min-w-72" onClick={() => navigate("/browse")}>I want to keep supporting 💜</Button>
           )}
           <div className="mt-5">
-            <Button variant="ghost" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setConfirmPortal(true)}>
+            <Button variant="ghost" className="text-xs text-muted-foreground hover:text-foreground" onClick={openCancellationSurvey}>
               Continue to manage or cancel <ArrowRight className="ml-2 h-3.5 w-3.5" />
             </Button>
           </div>
@@ -184,6 +238,89 @@ const ManageSubscription = () => {
           </button>
         </section>
       </div>
+
+      <AlertDialog
+        open={surveyOpen}
+        onOpenChange={(open) => {
+          if (!surveySubmitting) setSurveyOpen(open);
+        }}
+      >
+        <AlertDialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+          {surveyStep === "questions" ? (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-2xl">Why are you canceling?</AlertDialogTitle>
+                <AlertDialogDescription className="text-sm leading-relaxed">
+                  We want to understand your decision to improve Queer Scenes. 💜
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="py-2">
+                <p className="text-sm font-semibold text-foreground">What is the main reason you want to cancel?</p>
+                <p className="mt-1 text-xs text-muted-foreground">Select one or more options.</p>
+                <div className="mt-5 space-y-2">
+                  {CANCELLATION_REASONS.map((reason) => (
+                    <label
+                      key={reason.id}
+                      htmlFor={`cancellation-${reason.id}`}
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3.5 text-sm leading-relaxed text-foreground transition-colors hover:border-primary/40"
+                    >
+                      <Checkbox
+                        id={`cancellation-${reason.id}`}
+                        className="mt-0.5"
+                        checked={selectedReasons.includes(reason.id)}
+                        onCheckedChange={(checked) => toggleReason(reason.id, checked === true)}
+                      />
+                      <span>{reason.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {selectedReasons.includes(OTHER_CANCELLATION_REASON) && (
+                  <Textarea
+                    aria-label="Tell us the other reason"
+                    className="mt-3"
+                    placeholder="Tell us more..."
+                    value={otherReason}
+                    onChange={(event) => {
+                      setOtherReason(event.target.value);
+                      setSurveyError("");
+                    }}
+                    maxLength={500}
+                  />
+                )}
+                {surveyError && <p role="alert" className="mt-3 text-sm font-medium text-destructive">{surveyError}</p>}
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={surveySubmitting}>Stay on Queer Scenes</AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={surveySubmitting}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void submitSurvey();
+                  }}
+                >
+                  {surveySubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Submit answers
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          ) : (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-2xl">Thank you for your feedback 💜</AlertDialogTitle>
+                <AlertDialogDescription className="text-sm leading-relaxed">
+                  Your answers have been sent. You can now open Stripe's secure billing portal to manage or cancel your subscription. Use the same email as your subscription.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Stay on Queer Scenes</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void openPortal()}>
+                  Open secure portal <ArrowRight className="ml-2 h-4 w-4" />
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmPortal} onOpenChange={setConfirmPortal}>
         <AlertDialogContent>

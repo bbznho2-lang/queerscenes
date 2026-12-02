@@ -30,6 +30,7 @@ import SubtitleRequestsAdmin from "@/components/SubtitleRequestsAdmin";
 import PartnershipRequestsAdmin from "@/components/PartnershipRequestsAdmin";
 import AdminSignIn from "@/components/AdminSignIn";
 import { SP_TIMEZONE, spDayKey, formatSpDateTime, formatSpDate } from "@/lib/sp-time";
+import { getCancellationReasonLabels } from "@/lib/cancellation-survey";
 
 
 interface Profile {
@@ -325,15 +326,14 @@ const Admin = () => {
       allEvents.push(...data);
       if (data.length < EVT_PAGE) break;
     }
-    // Billing portal openings are rare compared to the ~77k view events, so the
-    // 4000-row cap above almost never includes them. Fetch them separately so
-    // the "Subscription cancellation activity" card always has the full list.
+    // Cancellation feedback and portal openings are rare compared to the ~77k
+    // view events, so fetch them separately from the capped general event list.
     const { data: portalEventsData } = await supabase
       .from("supporter_events" as any)
       .select("*")
-      .eq("event_type", "billing_portal_opened")
+      .in("event_type", ["billing_portal_opened", "cancellation_survey_submitted"])
       .order("created_at", { ascending: false })
-      .limit(500) as any;
+      .limit(1000) as any;
     const knownIds = new Set(allEvents.map((e) => e.id));
     const mergedEvents = [
       ...allEvents,
@@ -948,7 +948,9 @@ const Admin = () => {
 
         {(() => {
           const profileById = new Map(profiles.map((profile) => [profile.user_id, profile]));
-          const portalEvents = supporterEvents.filter((event) => event.event_type === "billing_portal_opened");
+          const cancellationEvents = supporterEvents
+            .filter((event) => ["billing_portal_opened", "cancellation_survey_submitted"].includes(event.event_type))
+            .sort((a, b) => b.created_at.localeCompare(a.created_at));
           return (
             <Card className="bg-card border-border">
               <CardHeader>
@@ -957,36 +959,50 @@ const Admin = () => {
                   Subscription cancellation activity
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  People who confirmed leaving Queer Scenes and opened the Stripe portal. Opening it does not confirm a completed cancellation.
+                  Cancellation feedback and Stripe portal openings. Opening the portal does not confirm a completed cancellation.
                 </p>
               </CardHeader>
               <CardContent>
-                {portalEvents.length > 0 ? (
+                {cancellationEvents.length > 0 ? (
                   <div className="space-y-1">
                     <div className="hidden sm:grid grid-cols-[1fr_1.4fr_100px_150px] gap-3 border-b border-border px-3 py-2 text-xs font-medium text-muted-foreground">
                       <span>Name</span>
                       <span>Email</span>
                       <span>Plan</span>
-                      <span className="text-right">Portal opened</span>
+                      <span className="text-right">Latest activity</span>
                     </div>
-                    {portalEvents.map((event) => {
+                    {cancellationEvents.map((event) => {
                       const profile = event.user_id ? profileById.get(event.user_id) : null;
                       const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ");
                       const plan = profile?.premium_plan || event.metadata?.plan || "—";
+                      const isSurvey = event.event_type === "cancellation_survey_submitted";
+                      const reasons = getCancellationReasonLabels(event.metadata?.reasons);
                       return (
                         <div key={event.id} className="grid grid-cols-1 gap-1 border-b border-border/30 px-3 py-2.5 last:border-0 sm:grid-cols-[1fr_1.4fr_100px_150px] sm:gap-3">
                           <span className="text-sm font-semibold text-foreground">{name || "Account holder"}</span>
                           <span className="truncate text-sm text-muted-foreground">{profile?.email || (event.user_id ? `User ${event.user_id.slice(0, 8)}` : "Not signed in")}</span>
                           <span className="text-xs capitalize text-muted-foreground">{String(plan)}</span>
                           <span className="text-xs text-muted-foreground sm:text-right">
+                            <span className="mb-1 block font-semibold text-foreground">{isSurvey ? "Survey sent" : "Portal opened"}</span>
                             {formatSpDateTime(event.created_at, "numeric")}
                           </span>
+                          {isSurvey && (
+                            <div className="col-span-full mt-2 rounded-md bg-muted/40 px-3 py-2">
+                              <p className="text-xs font-semibold text-foreground">Cancellation reasons</p>
+                              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{reasons.join(" • ") || "No reasons recorded"}</p>
+                              {event.metadata?.other_reason && (
+                                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                  <span className="font-semibold text-foreground">Their comment:</span> {String(event.metadata.other_reason)}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="py-6 text-center text-sm text-muted-foreground">No one has opened the cancellation portal yet.</p>
+                  <p className="py-6 text-center text-sm text-muted-foreground">No cancellation feedback or portal activity yet.</p>
                 )}
               </CardContent>
             </Card>
@@ -1107,6 +1123,7 @@ const Admin = () => {
                             checkout_completed: "Checkout completed",
                             watch_free_fallback_click: "Watch free fallback",
                             billing_portal_opened: "Billing portal opened",
+                            cancellation_survey_submitted: "Cancellation survey submitted",
                           } as Record<string, string>)[ev.event_type] || ev.event_type}</span>
                           <span className="text-xs sm:text-sm text-foreground truncate">{ev.source || "—"}</span>
                           <span className="text-xs sm:text-sm truncate" style={{ color: refCode ? "#2dd4bf" : undefined }}>

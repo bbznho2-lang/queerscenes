@@ -1,5 +1,10 @@
 # Roadmap
 
+## Cancellation feedback survey
+- [ ] Add the requested English multi-select survey before cancellation portal access, preserving direct renewal.
+- [ ] Save responses and show their reasons in the existing admin cancellation activity.
+- [ ] Test validation, submission and the resulting portal step.
+
 ## Wishlist admin removal
 - [x] Separate admin queue removal from the public wishlist; seven focused tests passed. Live admin removal could not be exercised because the PIN was rejected.
 - [x] Restore Willow from preserved notifications as added and hidden only from admin, without resending completion notifications.
