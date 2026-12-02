@@ -1,5 +1,9 @@
 # Roadmap
 
+## Wishlist admin removal
+- [x] Separate admin queue removal from the public wishlist; seven focused tests passed. Live admin removal could not be exercised because the PIN was rejected.
+- [x] Restore Willow from preserved notifications as added and hidden only from admin, without resending completion notifications.
+
 ## Unavailable series
 - [x] Read landing, catalog, search, A–Z, Top 10, My List, Recent Updates, Continue Watching, player, copy/editor flows, notifications, administrative history and catalog functions; unify missing public filters and prevent archived-title copies. Twelve tests passed; old public links verified in browser. Non-admin paid playback was not tested.
 - [x] Archive A vida pela frente without deleting episodes or history.

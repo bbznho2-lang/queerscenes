@@ -31,6 +31,7 @@ const TitleRequestsAdmin = () => {
     const { data, error } = await (supabase as any)
       .from("title_requests")
       .select("id, user_id, email, requester_name, title_name, genre, country, note, status, admin_reply, created_at")
+      .eq("admin_hidden", false)
       .order("created_at", { ascending: false })
       .limit(300);
     if (error) toast.error(error.message);
@@ -85,10 +86,13 @@ const TitleRequestsAdmin = () => {
   };
 
   const remove = async (id: string) => {
-    const { error } = await (supabase as any).from("title_requests").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    setBusy(id);
+    const { data, error } = await (supabase as any).from("title_requests")
+      .update({ admin_hidden: true }).eq("id", id).select("id");
+    setBusy(null);
+    if (error || !data?.length) { toast.error(error?.message || "Could not remove request from admin panel"); return; }
     setRows((v) => v.filter((r) => r.id !== id));
-    toast.success("Request removed");
+    toast.success("Removed from admin panel — kept on the public wishlist");
   };
 
   return (
@@ -156,8 +160,8 @@ const TitleRequestsAdmin = () => {
                   <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { setReplyFor(replyFor === r.id ? null : r.id); setReplyText(r.admin_reply || ""); }}>
                     <MessageSquare className="w-3.5 h-3.5 mr-1" /> Public reply
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(r.id)}>
-                    <Trash2 className="w-3.5 h-3.5 mr-1 text-destructive" /> Delete
+                  <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void remove(r.id)}>
+                    <Trash2 className="w-3.5 h-3.5 mr-1 text-destructive" /> Remove from admin
                   </Button>
                 </div>
                 {replyFor === r.id && (

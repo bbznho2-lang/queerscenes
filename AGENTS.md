@@ -1,4 +1,5 @@
 # Project Architecture
+- Hide processed wishlist requests with admin_hidden, never delete them from the admin queue; public wishlist history and replies must remain intact.
 - Membership lookup must use caller-scoped profile access; comment badges must not query other authors' live subscription status, and new wishlist requests start pending with no administrator reply.
 - Automatically feature new movie/series inserts with a database trigger, and manage featured title/episode choices in Browse's Recent Updates; this covers every creation path without backfilling old records.
 - Recent Updates editor and public list share position/creation/ID ordering; manual reordering assigns distinct positions and appending uses the highest position, because legacy ties make position swaps ineffective.

@@ -1006,6 +1006,7 @@ export type Database = {
       }
       title_requests: {
         Row: {
+          admin_hidden: boolean
           admin_reply: string | null
           country: string | null
           created_at: string
@@ -1021,6 +1022,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_hidden?: boolean
           admin_reply?: string | null
           country?: string | null
           created_at?: string
@@ -1035,6 +1037,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          admin_hidden?: boolean
           admin_reply?: string | null
           country?: string | null
           created_at?: string

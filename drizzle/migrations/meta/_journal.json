@@ -127,6 +127,13 @@
       "when": 1796180157983,
       "tag": "0017_require_pin_for_email_supporter_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796194026492,
+      "tag": "0018_hide_completed_requests_only_from_admin",
+      "breakpoints": true
     }
   ]
 }
