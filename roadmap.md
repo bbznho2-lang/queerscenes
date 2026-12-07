@@ -82,3 +82,7 @@
 - [x] Check database link readers and duplicate-mirroring triggers without changing access rules or historical records.
 - [x] Prevent Exclusives copies from reporting success when episode links cannot be loaded.
 - [x] Run focused tests and verify replacement/removal and duplicate playback through the signed-in UI.
+
+## Recent Updates drag reordering
+- [x] Allow dragging releases in the public Recent Updates row and in the editor list, like catalog titles.
+- [x] Test drag reorder persistence in both places; verify in the signed-in browser and restore the previous order.

@@ -5,7 +5,7 @@ import { loadAllPages } from "@/lib/load-all-pages";
 import { nextFeaturedPosition, reorderFeatured } from "@/lib/featured-order";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Sparkles, Trash2, ArrowUp, ArrowDown, Plus, Film, Tv } from "lucide-react";
+import { Search, Sparkles, Trash2, GripVertical, Plus, Film, Tv } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -39,8 +39,14 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
   const [allContents, setAllContents] = useState<ContentRow[]>([]);
   const [search, setSearch] = useState("");
   const [savingOrder, setSavingOrder] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const mutationPending = useRef(false);
   const loadRevision = useRef(0);
+  const featuredRef = useRef<FeaturedRow[]>([]);
+  const dbPositions = useRef(new Map<string, number>());
+  const dragRef = useRef<{ id: string; index: number } | null>(null);
+
+  featuredRef.current = featured;
 
   const load = async () => {
     const revision = ++loadRevision.current;
@@ -67,6 +73,7 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
         content: f.content_id ? (cMap.get(f.content_id) as any) || null : null,
       })),
     );
+    dbPositions.current = new Map((feat || []).map((f: any) => [f.id, f.position]));
     } catch (error) {
       if (revision === loadRevision.current) toast.error(error instanceof Error ? error.message : "Could not load Recent Updates");
     }
@@ -196,18 +203,18 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
     }).eq("id", f.id).select("id").single());
   };
 
-  const move = async (idx: number, dir: -1 | 1) => {
-    const newIdx = idx + dir;
-    if (mutationPending.current || newIdx < 0 || newIdx >= featured.length) return;
+  const applyOrder = async (ordered: FeaturedRow[]) => {
+    if (mutationPending.current) return;
     mutationPending.current = true;
     ++loadRevision.current;
     setSavingOrder(true);
-    const ordered = reorderFeatured(featured, idx, newIdx);
     try {
       for (const [position, item] of ordered.entries()) {
-        if (item.position === position) continue;
+        const saved = dbPositions.current.get(item.id) ?? item.position;
+        if (saved === position) continue;
         const { error } = await supabase.from("featured_episodes").update({ position }).eq("id", item.id).select("id").single();
         if (error) throw error;
+        dbPositions.current.set(item.id, position);
       }
       setFeatured(ordered.map((item, position) => ({ ...item, position })));
       toast.success("Release order saved");
@@ -219,6 +226,45 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
       mutationPending.current = false;
       setSavingOrder(false);
     }
+  };
+
+  const reorderLocal = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || to >= featured.length) return;
+    setFeatured(reorderFeatured(featured, from, to).map((item, position) => ({ ...item, position })));
+  };
+
+  const rowDragProps = (index: number) => {
+    const f = featured[index];
+    return {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => {
+        dragRef.current = { id: f.id, index };
+        setDraggingId(f.id);
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", f.id); } catch { /* noop */ }
+        }
+      },
+      onDragOver: (e: React.DragEvent) => {
+        const d = dragRef.current;
+        if (!d) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        if (d.index !== index) {
+          reorderLocal(d.index, index);
+          dragRef.current = { id: d.id, index };
+        }
+      },
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault();
+      },
+      onDragEnd: () => {
+        const d = dragRef.current;
+        dragRef.current = null;
+        setDraggingId(null);
+        if (d) void applyOrder(featuredRef.current);
+      },
+    };
   };
 
   return (
@@ -290,7 +336,7 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
 
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground mb-1">
-            Featured ({featured.length}) — shown on the homepage
+            Featured ({featured.length}) — shown on the homepage. Drag a row to change the order.
           </p>
           {featured.length === 0 ? (
             <p className="text-muted-foreground text-center text-sm py-6">Nothing featured yet.</p>
@@ -298,8 +344,12 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
             featured.map((f, idx) => (
               <div
                 key={f.id}
-                className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border border-border/40 bg-muted/20"
+                {...rowDragProps(idx)}
+                className={`flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border bg-muted/20 ${
+                  draggingId === f.id ? "border-primary ring-2 ring-primary/40 cursor-grabbing" : "border-border/40 cursor-grab"
+                }`}
               >
+                <GripVertical className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 <span className="w-6 text-center text-xs font-bold text-primary">{idx + 1}</span>
                 <div className="flex-1 min-w-0">
                   {f.episode ? (
@@ -330,12 +380,6 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Move ${f.content?.title || f.episode?.content_title || 'release'} up`} onClick={() => move(idx, -1)} disabled={savingOrder || idx === 0}>
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Move ${f.content?.title || f.episode?.content_title || 'release'} down`} onClick={() => move(idx, 1)} disabled={savingOrder || idx === featured.length - 1}>
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </Button>
                 <Button disabled={savingOrder} size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => removeFeatured(f.id)}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>

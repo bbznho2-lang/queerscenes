@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import FeaturedEpisodesAdmin from "@/components/FeaturedEpisodesAdmin";
 import { isRetiredCatalogSection } from "@/lib/catalog-sections";
+import { reorderFeatured } from "@/lib/featured-order";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAllPages } from "@/lib/load-all-pages";
 import { slugify } from "@/lib/slug";
+import { toast } from "sonner";
 
 interface FeaturedItem {
   id: string;
@@ -33,10 +35,19 @@ interface FeaturedItem {
 const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boolean; revision?: number }) => {
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [manageOpen, setManageOpen] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const loadRevision = useRef(0);
+  const itemsRef = useRef<FeaturedItem[]>([]);
+  const dbPositions = useRef(new Map<string, number>());
+  const dragRef = useRef<{ id: string; index: number } | null>(null);
+  const persistingRef = useRef(false);
+  const dragEndedAtRef = useRef(0);
   const navigate = useNavigate();
 
+  itemsRef.current = items;
+
   const load = async () => {
+    if (persistingRef.current) return;
     const revision = ++loadRevision.current;
     try {
     const featured = await loadAllPages((from, to) => supabase
@@ -67,6 +78,7 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
     const cMap = new Map(visibleContents.map((c: any) => [c.id, c]));
     const eMap = new Map((episodes || []).map((e: any) => [e.id, e]));
     if (revision !== loadRevision.current) return;
+    dbPositions.current = new Map(featured.map((f: any) => [f.id, f.position]));
 
     setItems(
       featured
@@ -105,9 +117,88 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
   }, [revision]);
 
   useEffect(() => {
-    const timer = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" && !persistingRef.current) void load();
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
+
+  const persistOrder = async (list: FeaturedItem[]) => {
+    if (persistingRef.current) return;
+    persistingRef.current = true;
+    ++loadRevision.current;
+    try {
+      for (const [position, item] of list.entries()) {
+        const saved = dbPositions.current.get(item.id) ?? item.position;
+        if (saved === position) continue;
+        const { error } = await supabase
+          .from("featured_episodes")
+          .update({ position })
+          .eq("id", item.id)
+          .select("id")
+          .single();
+        if (error) throw new Error(error.message);
+        dbPositions.current.set(item.id, position);
+      }
+      toast.success("Release order saved");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save release order. Please try again.");
+    } finally {
+      persistingRef.current = false;
+      await load();
+    }
+  };
+
+  const reorderLocal = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || to >= items.length) return;
+    const ordered = reorderFeatured(items, from, to).map((item, position) => ({ ...item, position }));
+    setItems(ordered);
+  };
+
+  const cardDragProps = (index: number) => {
+    if (!isAdmin) return {};
+    const item = items[index];
+    return {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => {
+        dragRef.current = { id: item.id, index };
+        setDraggingId(item.id);
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", item.id); } catch { /* noop */ }
+        }
+      },
+      onDragOver: (e: React.DragEvent) => {
+        const d = dragRef.current;
+        if (!d) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        if (d.index !== index) {
+          reorderLocal(d.index, index);
+          dragRef.current = { id: d.id, index };
+        }
+      },
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault();
+      },
+      onDragEnd: () => {
+        dragEndedAtRef.current = Date.now();
+        const d = dragRef.current;
+        dragRef.current = null;
+        setDraggingId(null);
+        if (d) void persistOrder(itemsRef.current);
+      },
+    };
+  };
+
+  const openItem = (item: FeaturedItem) => {
+    // A drag that just finished must not navigate.
+    if (Date.now() - dragEndedAtRef.current < 250) return;
+    const ep = item.episode;
+    const c = item.content;
+    if (!c) return;
+    navigate(ep ? `/player/${ep.content_id}?ep=${ep.id}` : `/title/${slugify(c.title)}`);
+  };
 
   if (items.length === 0 && !isAdmin) return null;
 
@@ -123,21 +214,18 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
         {isAdmin && <Button variant="outline" size="icon" title="Edit Recent Updates" aria-label="Edit Recent Updates" onClick={() => setManageOpen(true)}><Settings className="h-4 w-4" /></Button>}
         </div>
         <div className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
-          {items.map((item) => {
+          {items.map((item, index) => {
             const c = item.content;
             if (!c) return null;
             const ep = item.episode;
             return (
               <div
                 key={item.id}
-                onClick={() =>
-                  navigate(
-                    ep
-                      ? `/player/${ep.content_id}?ep=${ep.id}`
-                      : `/title/${slugify(c.title)}`,
-                  )
-                }
-                className="group flex-shrink-0 w-[70vw] sm:w-[280px] cursor-pointer rounded-xl overflow-hidden bg-card border border-border hover:border-primary/50 transition-all"
+                {...cardDragProps(index)}
+                onClick={() => openItem(item)}
+                className={`group flex-shrink-0 w-[70vw] sm:w-[280px] cursor-pointer rounded-xl overflow-hidden bg-card border border-border hover:border-primary/50 transition-all ${
+                  isAdmin ? (draggingId === item.id ? "cursor-grabbing ring-2 ring-primary" : "cursor-grab") : ""
+                }`}
               >
                 <div className="relative aspect-video bg-muted">
                   <img
@@ -149,6 +237,11 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
                   <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide">
                     New
                   </div>
+                  {isAdmin && (
+                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-background/85 border border-primary/40 text-[11px] font-semibold text-primary">
+                      #{index + 1}
+                    </div>
+                  )}
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <div className="w-12 h-12 rounded-full bg-primary/90 flex items-center justify-center glow-purple">
                       <Play className="w-5 h-5 text-primary-foreground" />

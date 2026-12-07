@@ -64,7 +64,11 @@ describe("Recent Updates new seasons", () => {
     });
     const changed = vi.fn();
     render(<FeaturedEpisodesAdmin onChanged={changed} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Move Second release up" }));
+    const secondRow = (await screen.findByText("Second release")).closest('[draggable="true"]') as HTMLElement;
+    const firstRow = screen.getByText("First release").closest('[draggable="true"]') as HTMLElement;
+    fireEvent.dragStart(secondRow);
+    fireEvent.dragOver(firstRow);
+    fireEvent.dragEnd(secondRow);
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(saved).toEqual([{ id: "second", position: 0 }, { id: "first", position: 1 }]);
     expect(rows.map(row => row.id)).toEqual(["second", "first"]);

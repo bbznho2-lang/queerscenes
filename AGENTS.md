@@ -2,7 +2,7 @@
 - Hide processed wishlist requests with admin_hidden, never delete them from the admin queue; public wishlist history and replies must remain intact.
 - Membership lookup must use caller-scoped profile access; comment badges must not query other authors' live subscription status, and new wishlist requests start pending with no administrator reply.
 - Automatically feature new movie/series inserts with a database trigger, and manage featured title/episode choices in Browse's Recent Updates; this covers every creation path without backfilling old records.
-- Recent Updates editor and public list share position/creation/ID ordering; manual reordering assigns distinct positions and appending uses the highest position, because legacy ties make position swaps ineffective.
+- Recent Updates editor and public list share position/creation/ID ordering; manual reordering is drag-based in both, assigns distinct positions and appending uses the highest position, because legacy ties make position swaps ineffective; saves compare against last-loaded database positions, since local reordering already rewrites the in-memory value.
 - Serialize Recent Updates editor mutations and discard superseded editor/public refresh responses so polling cannot restore stale release choices or order.
 - Paginate unbounded episode reads, including admin RPCs, and Recent Updates catalog reads with a stable ID tie-breaker below the Data API cap; otherwise new seasons disappear in selection, playback, editing or copying.
 - Treat the editor's loaded link list as authoritative and derive legacy player URLs from it; check every episode write so removed links cannot return and failed updates never report success.
