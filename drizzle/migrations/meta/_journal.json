@@ -176,6 +176,20 @@
       "when": 1796701912573,
       "tag": "0024_speed_up_admin_profile_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796702853931,
+      "tag": "0025_protect_selected_admin_history_entitlements_and_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796702957038,
+      "tag": "0026_verify_selected_security_controls",
+      "breakpoints": true
     }
   ]
 }

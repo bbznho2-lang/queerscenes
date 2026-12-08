@@ -110,3 +110,8 @@
 - [x] Confirm live profile query timeouts and reproduce the zero-user screen.
 - [x] Optimize profile read checks without removing role or PIN requirements.
 - [x] Verify retry handling, complete loading and access checks.
+
+## Selected security alerts
+- [x] Protect deleted-account history and direct entitlement edits without breaking verified grants.
+- [x] Replace attachment bearer URLs with authenticated downloads and test revocation.
+- [x] Verify the public wishlist contract and update only the four selected findings.

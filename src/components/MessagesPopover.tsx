@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { linkify } from "@/lib/linkify";
 import { Link } from "react-router-dom";
+import { usePrivateAttachments } from "@/hooks/usePrivateAttachments";
 
 const TELEGRAM_REPLY_URL = "https://t.me/L7kznr";
 
@@ -48,7 +49,7 @@ const MessagesPopover = ({ userId, isAdmin }: Props) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [unread, setUnread] = useState(0);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
-  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
+  const { urls: mediaUrls, refresh: refreshMediaUrls } = usePrivateAttachments(open, userId, isAdmin);
 
   // Compose state (admin)
   const [composeMode, setComposeMode] = useState<"single" | "broadcast">("single");
@@ -66,25 +67,6 @@ const MessagesPopover = ({ userId, isAdmin }: Props) => {
   const fetchUnread = useCallback(async () => {
     const { data } = await supabase.rpc("count_unread_direct_messages" as any);
     setUnread(typeof data === "number" ? data : 0);
-  }, []);
-
-  // Keep private attachment links short-lived. Deleting the underlying object
-  // revokes any still-open signed URL immediately.
-  const refreshMediaUrls = useCallback(async (list: Message[]) => {
-    const toSign = list.filter((m) => m.media_url);
-    if (!toSign.length) {
-      setMediaUrls({});
-      return;
-    }
-    const entries = await Promise.all(
-      toSign.map(async (m) => {
-        const { data: signed } = await supabase.storage
-          .from("dm-media")
-          .createSignedUrl(m.media_url!, 60);
-        return [m.id, signed?.signedUrl || ""] as const;
-      }),
-    );
-    setMediaUrls(Object.fromEntries(entries));
   }, []);
 
   const fetchMessages = useCallback(async () => {
@@ -187,7 +169,7 @@ const MessagesPopover = ({ userId, isAdmin }: Props) => {
     }
   }, [open, fetchMessages, fetchProfiles]);
 
-  // Signed attachment links expire after 60s; refresh them while the inbox is open
+  // Recheck access while open without replacing still-authorized media playback.
   useEffect(() => {
     if (!open) return;
     const t = setInterval(() => {
@@ -326,13 +308,7 @@ const MessagesPopover = ({ userId, isAdmin }: Props) => {
       }
 
       if (message?.media_url) {
-        setMediaUrls((prev) => {
-          const next = { ...prev };
-          for (const item of messages) {
-            if (item.media_url === message.media_url) delete next[item.id];
-          }
-          return next;
-        });
+        void refreshMediaUrls(messages.filter(item => item.media_url !== message.media_url));
         setMessages((prev) => prev.filter((item) => item.media_url !== message.media_url));
         void fetchUnread();
         return;
@@ -374,6 +350,7 @@ const MessagesPopover = ({ userId, isAdmin }: Props) => {
     return (
       <a
         href={url}
+        download={msg.media_name || "attachment"}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-2 inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
