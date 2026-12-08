@@ -243,6 +243,7 @@ export type Database = {
           created_at: string
           id: string
           parent_id: string | null
+          supporter_verified: boolean
           user_id: string
         }
         ComputedFields: never
@@ -253,6 +254,7 @@ export type Database = {
           created_at?: string
           id?: string
           parent_id?: string | null
+          supporter_verified?: boolean
           user_id: string
         }
         Update: {
@@ -262,6 +264,7 @@ export type Database = {
           created_at?: string
           id?: string
           parent_id?: string | null
+          supporter_verified?: boolean
           user_id?: string
         }
         Relationships: [

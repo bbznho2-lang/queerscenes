@@ -15,6 +15,7 @@ interface Comment {
   body: string;
   created_at: string;
   parent_id: string | null;
+  supporter_verified: boolean;
 }
 
 interface Props {
@@ -44,6 +45,16 @@ const CommentsSection = ({ contentId }: Props) => {
   const [authorName, setAuthorName] = useState<string>("");
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedByMe, setLikedByMe] = useState<Set<string>>(new Set());
+  const [canComment, setCanComment] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCanComment(false);
+    if (user) void supabase.rpc("current_user_can_play_premium").then(({ data, error }) => {
+      if (!cancelled) setCanComment(!error && data === true);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const loadLikes = async (commentIds: string[]) => {
     if (!commentIds.length) { setLikeCounts({}); setLikedByMe(new Set()); return; }
@@ -96,10 +107,6 @@ const CommentsSection = ({ contentId }: Props) => {
     void fetchProfile();
   }, [user]);
 
-  // Only supporters can comment, so every comment author is shown as a Supporter.
-  // This is the existing author badge, not a live subscription-status lookup.
-  const isSupporter = (_uid: string) => true;
-
   const resolveAuthorName = async (): Promise<string> => {
     if (authorName) return authorName;
     if (!user) return "User";
@@ -116,6 +123,7 @@ const CommentsSection = ({ contentId }: Props) => {
 
   const submitComment = async (text: string, parent: string | null) => {
     if (!user) { toast.error("Sign in to comment"); return false; }
+    if (!canComment) { toast.error("An active Supporter subscription is required to comment."); return false; }
     const parsed = commentSchema.safeParse({ body: text });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return false; }
     setLoading(true);
@@ -214,7 +222,7 @@ const CommentsSection = ({ contentId }: Props) => {
 
   const CommentItem = ({ c, isReply = false }: { c: Comment; isReply?: boolean }) => {
     const canDelete = isAdmin || (user && user.id === c.user_id);
-    const supporter = isSupporter(c.user_id);
+    const supporter = c.supporter_verified === true;
     return (
       <div className={`rounded-xl bg-card border border-border p-3 sm:p-4 ${isReply ? "ml-6 sm:ml-10" : ""}`}>
         <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -242,7 +250,7 @@ const CommentsSection = ({ contentId }: Props) => {
 
         <div className="mt-2 flex items-center gap-4">
           <LikeButton id={c.id} />
-          {!isReply && user && (
+          {!isReply && user && canComment && (
             <button
               onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyBody(""); }}
               className="text-[11px] text-muted-foreground hover:text-primary inline-flex items-center gap-1"
@@ -285,7 +293,7 @@ const CommentsSection = ({ contentId }: Props) => {
         Comments <span className="text-muted-foreground text-sm font-normal">({comments.length})</span>
       </h3>
 
-      {user ? (
+      {user && canComment ? (
         <form onSubmit={handleSubmit} className="mb-6 space-y-2">
           <Textarea
             value={body}
@@ -302,7 +310,7 @@ const CommentsSection = ({ contentId }: Props) => {
           </div>
         </form>
       ) : (
-        <p className="text-sm text-muted-foreground mb-6">Sign in to leave a comment.</p>
+        <p className="text-sm text-muted-foreground mb-6">{user ? "An active Supporter subscription is required to comment." : "Sign in to leave a comment."}</p>
       )}
 
       <div className="space-y-3">

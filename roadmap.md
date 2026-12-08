@@ -1,5 +1,11 @@
 # Roadmap
 
+## Selected supporter security alerts
+- [x] Require verified admin PIN for pending supporter reads and verify the applied policy.
+- [x] Restrict new comments/replies to active access and show only server-verified badges in full comments and previews.
+- [x] Deduplicate public ranking by user and title without changing historical click records.
+- [x] Four comment tests and the ranking SQL fixture passed; applied policies verified. No real administrator session or paid account was used.
+
 ## Recent Updates drag repair
 - [x] Add reliable mouse/touch grips in the release editor and public admin cards without changing permissions; check shared ordering, automatic creation, editor mutations and polling.
 - [x] Nine focused tests passed; running editor verified with mouse and real touch events, public admin card with mouse, using mocked releases/permissions. No real catalog order changed and the owner's admin session was not tested.
