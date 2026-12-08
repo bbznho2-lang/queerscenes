@@ -101,3 +101,7 @@
 ## Recent Updates drag reordering
 - [x] Allow dragging releases in the public Recent Updates row and in the editor list, like catalog titles.
 - [x] Test drag reorder persistence in both places; verify in the signed-in browser and restore the previous order.
+
+## Admin supporter total
+- [x] Separate the active supporter total from profile pagination and prevent partial list replacement.
+- [x] Test full profile loading, failure handling and the dashboard total.

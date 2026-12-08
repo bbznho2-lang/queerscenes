@@ -11,6 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAllPages } from "@/lib/load-all-pages";
+import { loadAdminProfiles } from "@/lib/admin-users";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import {
@@ -113,6 +114,7 @@ const Admin = () => {
   }, [user?.id, isAdmin]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [pendingSupporters, setPendingSupporters] = useState<PendingSupporter[]>([]);
+  const [activeSupporterCount, setActiveSupporterCount] = useState<number | null>(null);
   const [clickStats, setClickStats] = useState<ClickStat[]>([]);
   const [aggregatedClicks, setAggregatedClicks] = useState<AggregatedUserClick[]>([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -235,6 +237,13 @@ const Admin = () => {
   const fetchData = async (showLoading = true) => {
     if (showLoading) setLoadingData(true);
 
+    // The total must not depend on how many profile pages have loaded, and
+    // includes confirmed payments that have not yet been linked to an account.
+    const { data: supporterTotal, error: supporterTotalError } = await supabase.rpc("get_active_supporter_count");
+    if (!supporterTotalError && typeof supporterTotal === "number") {
+      setActiveSupporterCount(supporterTotal);
+    }
+
     // Dedicated fetch for the "last 14 days" chart. Paginated to bypass the
     // 1000-row PostgREST cap and independent of the full `profiles` list so
     // realtime re-fetches never truncate the chart.
@@ -244,7 +253,7 @@ const Admin = () => {
     since14.setUTCDate(since14.getUTCDate() - 16);
     since14.setUTCHours(0, 0, 0, 0);
     const signupDates: string[] = [];
-    const SIGNUP_PAGE = 1000;
+    const SIGNUP_PAGE = 500;
     for (let from = 0; ; from += SIGNUP_PAGE) {
       const { data, error } = await supabase
         .from("profiles")
@@ -259,20 +268,16 @@ const Admin = () => {
     }
     setRecentSignupDates(signupDates);
 
-    // Supabase caps rows at 1000 per request — paginate to fetch every profile.
-    const allProfiles: Profile[] = [];
-    const PAGE = 1000;
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .range(from, from + PAGE - 1);
-      if (error || !data || data.length === 0) break;
-      allProfiles.push(...(data as Profile[]));
-      if (data.length < PAGE) break;
+    let allProfiles: Profile[];
+    try {
+      allProfiles = await loadAdminProfiles<Profile>(supabase);
+      setProfiles(allProfiles);
+    } catch (error) {
+      console.error("complete admin profiles fetch failed", error);
+      if (showLoading) toast.error("Could not load all users. Please refresh the dashboard.");
+      setLoadingData(false);
+      return;
     }
-    setProfiles(allProfiles);
 
     const { data: pendingRows, error: pendingError } = await (supabase as any)
       .from("pending_supporters")
@@ -315,7 +320,7 @@ const Admin = () => {
     // Supporter events (paywall analytics + anonymous visitor activity).
     // Paginated so anonymous clicks and daily access counts aren't truncated.
     const allEvents: any[] = [];
-    const EVT_PAGE = 1000;
+    const EVT_PAGE = 500;
     for (let from = 0; from < 4000; from += EVT_PAGE) {
       const { data, error } = await supabase
         .from("supporter_events" as any)
@@ -344,7 +349,7 @@ const Admin = () => {
     // Every click row — paginated to bypass the 1000-row PostgREST cap so
     // "User Click Details" shows every user, not just the most recent page.
     const clicks: any[] = [];
-    const CLICK_PAGE = 1000;
+    const CLICK_PAGE = 500;
     for (let from = 0; from < 20000; from += CLICK_PAGE) {
       const { data, error } = await supabase
         .from("content_clicks")
@@ -797,7 +802,7 @@ const Admin = () => {
   }
 
   const totalUsers = profiles.length;
-  const premiumUsers = profiles.filter(
+  const premiumUsers = activeSupporterCount ?? profiles.filter(
     (p) =>
       p.is_premium &&
       Boolean(p.premium_expires_at && new Date(p.premium_expires_at).getTime() > Date.now())
