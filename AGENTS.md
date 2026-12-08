@@ -1,4 +1,6 @@
 # Project Architecture
+- Account deletion snapshots use Auth's email, never editable profile email; both deletion handlers share media revocation, removing private objects and rotating shared paths to invalidate existing signed URLs without losing remaining recipients' files.
+- Cross-account profile SELECT requires a server-verified administrator PIN; own-profile SELECT remains available for account recognition and membership.
 - Hide processed wishlist requests with admin_hidden, never delete them from the admin queue; public wishlist history and replies must remain intact.
 - Membership lookup must use caller-scoped profile access; comment badges must not query other authors' live subscription status, and new wishlist requests start pending with no administrator reply.
 - Automatically feature new movie/series inserts with a database trigger, and manage featured title/episode choices in Browse's Recent Updates; this covers every creation path without backfilling old records.

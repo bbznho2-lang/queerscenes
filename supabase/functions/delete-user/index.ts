@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cleanupAccountMedia, deletionEmail } from "../_shared/account-deletion.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -75,9 +76,16 @@ Deno.serve(async (req) => {
     // A supporter can have their entitlement stored by email (manual grants,
     // Stripe payments) even if the profile row lost the premium flag, so the
     // deletion log falls back to that record.
-    const snapEmail = profileSnap?.email ?? null;
+    const { data: targetAuth, error: targetError } = await adminClient.auth.admin.getUserById(user_id);
+    if (targetError || !targetAuth.user) {
+      return new Response(JSON.stringify({ error: "Account not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const snapEmail = deletionEmail(targetAuth.user);
     let entitlement: any = null;
-    if (snapEmail) {
+    if (deletionEmail(targetAuth.user, true)) {
       const { data: ent } = await adminClient
         .from("pending_supporters")
         .select("plan, premium_expires_at, status")
@@ -107,9 +115,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    await cleanupAccountMedia(adminClient, user_id);
+
     await adminClient.from("account_deletions").insert({
       deleted_user_id: user_id,
-      email: profileSnap?.email ?? null,
+      email: snapEmail,
       first_name: profileSnap?.first_name ?? null,
       last_name: profileSnap?.last_name ?? null,
       was_premium: Boolean(profileSnap?.is_premium) || Boolean(entitlement),

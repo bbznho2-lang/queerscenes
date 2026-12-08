@@ -1,5 +1,10 @@
 # Roadmap
 
+## Selected security fixes
+- [x] Protect account deletion identity and revoke deleted accounts' attachment links in both deletion paths; five focused tests passed and both deployed handlers reject invalid sessions.
+- [x] Require the server-verified admin PIN for cross-account profile reads; live policy verified, authenticated admin interaction was not tested.
+- [x] Verify focused regressions and update only the four selected findings; intentionally public wishlist checked in the browser. No real account was deleted.
+
 ## Cancellation feedback survey
 - [x] Add the requested English multi-select survey before cancellation portal access, preserving direct renewal.
 - [x] Save responses and show their reasons in the existing admin cancellation activity.

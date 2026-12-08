@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cleanupAccountMedia, deletionEmail } from "../_shared/account-deletion.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,9 +47,9 @@ Deno.serve(async (req) => {
     // A supporter can have their entitlement stored by email (manual grants,
     // Stripe payments) even if the profile row lost the premium flag, so the
     // deletion log falls back to that record.
-    const snapEmail = (profileSnap?.email ?? user.email ?? null);
+    const snapEmail = deletionEmail(user);
     let entitlement: any = null;
-    if (snapEmail) {
+    if (deletionEmail(user, true)) {
       const { data: ent } = await adminClient
         .from("pending_supporters")
         .select("plan, premium_expires_at, status")
@@ -75,9 +76,13 @@ Deno.serve(async (req) => {
       });
     }
 
+    // The profile is removed first, preventing old sessions from signing new
+    // links while the existing attachment paths are revoked.
+    await cleanupAccountMedia(adminClient, user.id);
+
     await adminClient.from("account_deletions").insert({
       deleted_user_id: user.id,
-      email: profileSnap?.email ?? user.email ?? null,
+      email: snapEmail,
       first_name: profileSnap?.first_name ?? null,
       last_name: profileSnap?.last_name ?? null,
       was_premium: Boolean(profileSnap?.is_premium) || Boolean(entitlement),
