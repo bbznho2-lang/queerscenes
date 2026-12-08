@@ -35,7 +35,7 @@ describe("Recent Updates new seasons", () => {
     await waitFor(() => expect(buttons[0]).not.toBeInTheDocument());
   });
 
-  it("saves a changed order when two releases have the same position", async () => {
+  it.each(["native", "mouse", "touch"])("saves tied-position releases using %s dragging", async (input) => {
     const rows = [
       { id: "first", content_id: "a", episode_id: null, position: 4 },
       { id: "second", content_id: "b", episode_id: null, position: 4 },
@@ -66,9 +66,22 @@ describe("Recent Updates new seasons", () => {
     render(<FeaturedEpisodesAdmin onChanged={changed} />);
     const secondRow = (await screen.findByText("Second release")).closest('[draggable="true"]') as HTMLElement;
     const firstRow = screen.getByText("First release").closest('[draggable="true"]') as HTMLElement;
-    fireEvent.dragStart(secondRow);
-    fireEvent.dragOver(firstRow);
-    fireEvent.dragEnd(secondRow);
+    if (input === "native") {
+      fireEvent.dragStart(secondRow);
+      fireEvent.dragOver(firstRow);
+      fireEvent.dragEnd(secondRow);
+    } else {
+      const hitTest = vi.fn(() => firstRow);
+      Object.defineProperty(document, "elementFromPoint", { configurable: true, value: hitTest });
+      const pointer = (type: string, x: number) => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 10 });
+        Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: input } });
+        return event;
+      };
+      fireEvent(screen.getByRole("button", { name: "Drag Second release to reorder" }), pointer("pointerdown", 10));
+      fireEvent(window, pointer("pointermove", 40));
+      fireEvent(window, pointer("pointerup", 40));
+    }
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(saved).toEqual([{ id: "second", position: 0 }, { id: "first", position: 1 }]);
     expect(rows.map(row => row.id)).toEqual(["second", "first"]);

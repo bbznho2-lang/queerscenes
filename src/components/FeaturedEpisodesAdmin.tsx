@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Sparkles, Trash2, GripVertical, Plus, Film, Tv } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useReleaseDrag } from "@/hooks/useReleaseDrag";
 
 interface EpisodeRow {
   id: string;
@@ -82,7 +83,7 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
   useEffect(() => {
     void load();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && !mutationPending.current) void load();
+      if (document.visibilityState === "visible" && !mutationPending.current && !pointerDragging.current && !dragRef.current) void load();
     }, 60000);
     return () => clearInterval(timer);
   }, []);
@@ -233,11 +234,25 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
     setFeatured(reorderFeatured(featured, from, to).map((item, position) => ({ ...item, position })));
   };
 
+  const releaseDrag = useReleaseDrag({
+    items: featured,
+    disabled: savingOrder,
+    preview: ordered => {
+      ++loadRevision.current;
+      setFeatured(ordered.map((item, position) => ({ ...item, position })));
+    },
+    save: ordered => { void applyOrder(ordered); },
+  });
+  const pointerDragging = useRef(false);
+  pointerDragging.current = !!releaseDrag.activeId;
+
   const rowDragProps = (index: number) => {
     const f = featured[index];
     return {
-      draggable: true,
+      draggable: !savingOrder,
       onDragStart: (e: React.DragEvent) => {
+        if (mutationPending.current) { e.preventDefault(); return; }
+        ++loadRevision.current;
         dragRef.current = { id: f.id, index };
         setDraggingId(f.id);
         if (e.dataTransfer) {
@@ -336,7 +351,7 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
 
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground mb-1">
-            Featured ({featured.length}) — shown on the homepage. Drag a row to change the order.
+            Featured ({featured.length}) — shown on the homepage. Hold the grip and drag to change the order.
           </p>
           {featured.length === 0 ? (
             <p className="text-muted-foreground text-center text-sm py-6">Nothing featured yet.</p>
@@ -345,11 +360,17 @@ const FeaturedEpisodesAdmin = ({ onChanged }: { onChanged?: () => void }) => {
               <div
                 key={f.id}
                 {...rowDragProps(idx)}
+                {...releaseDrag.itemProps(f.id)}
                 className={`flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border bg-muted/20 ${
-                  draggingId === f.id ? "border-primary ring-2 ring-primary/40 cursor-grabbing" : "border-border/40 cursor-grab"
+                  draggingId === f.id || releaseDrag.activeId === f.id ? "border-primary ring-2 ring-primary/40 cursor-grabbing" : "border-border/40 cursor-grab"
                 }`}
               >
-                <GripVertical className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <Button type="button" variant="ghost" size="icon" disabled={savingOrder}
+                  aria-label={`Drag ${f.content?.title || f.episode?.content_title || 'release'} to reorder`}
+                  {...releaseDrag.handleProps(f.id)}
+                  className="h-10 w-10 flex-shrink-0 touch-none select-none cursor-grab active:cursor-grabbing text-primary">
+                  <GripVertical className="w-5 h-5 pointer-events-none" />
+                </Button>
                 <span className="w-6 text-center text-xs font-bold text-primary">{idx + 1}</span>
                 <div className="flex-1 min-w-0">
                   {f.episode ? (

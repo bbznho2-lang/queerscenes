@@ -34,7 +34,7 @@ it("ignores an older public refresh after the latest release order has loaded", 
   expect(screen.queryByRole("heading", { name: "Old release" })).not.toBeInTheDocument();
 });
 
-it("saves the new order when an admin drags a release", async () => {
+it.each(["native", "mouse", "touch"])("saves the new order when an admin uses %s dragging", async (input) => {
   const rows = [
     { id: "one", content_id: "a", episode_id: null, position: 0 },
     { id: "two", content_id: "b", episode_id: null, position: 1 },
@@ -74,9 +74,21 @@ it("saves the new order when an admin drags a release", async () => {
   const secondRow = (await screen.findByText("Second release")).closest('[draggable="true"]') as HTMLElement;
   const firstRow = screen.getByText("First release").closest('[draggable="true"]') as HTMLElement;
 
-  fireEvent.dragStart(secondRow);
-  fireEvent.dragOver(firstRow);
-  fireEvent.dragEnd(secondRow);
+  if (input === "native") {
+    fireEvent.dragStart(secondRow);
+    fireEvent.dragOver(firstRow);
+    fireEvent.dragEnd(secondRow);
+  } else {
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => firstRow });
+    const pointer = (type: string, x: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 10 });
+      Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: input } });
+      return event;
+    };
+    fireEvent(screen.getByRole("button", { name: "Drag Second release to reorder" }), pointer("pointerdown", 10));
+    fireEvent(window, pointer("pointermove", 40));
+    fireEvent(window, pointer("pointerup", 40));
+  }
 
   await waitFor(() => expect(saved).toEqual([{ id: "two", position: 0 }, { id: "one", position: 1 }]));
   expect(rows.find(row => row.id === "two")?.position).toBe(0);

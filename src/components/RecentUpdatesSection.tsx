@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Play, Sparkles, Settings } from "lucide-react";
+import { Play, Sparkles, Settings, GripVertical } from "lucide-react";
+import { useReleaseDrag } from "@/hooks/useReleaseDrag";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import FeaturedEpisodesAdmin from "@/components/FeaturedEpisodesAdmin";
@@ -118,7 +119,7 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
 
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && !persistingRef.current) void load();
+      if (document.visibilityState === "visible" && !persistingRef.current && !pointerDragging.current && !dragRef.current) void load();
     }, 60000);
     return () => clearInterval(timer);
   }, []);
@@ -155,12 +156,27 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
     setItems(ordered);
   };
 
+  const releaseDrag = useReleaseDrag({
+    items,
+    disabled: !isAdmin || persistingRef.current,
+    preview: ordered => {
+      ++loadRevision.current;
+      setItems(ordered.map((item, position) => ({ ...item, position })));
+    },
+    save: ordered => { void persistOrder(ordered); },
+    ended: () => { dragEndedAtRef.current = Date.now(); },
+  });
+  const pointerDragging = useRef(false);
+  pointerDragging.current = !!releaseDrag.activeId;
+
   const cardDragProps = (index: number) => {
     if (!isAdmin) return {};
     const item = items[index];
     return {
       draggable: true,
       onDragStart: (e: React.DragEvent) => {
+        if (persistingRef.current) { e.preventDefault(); return; }
+        ++loadRevision.current;
         dragRef.current = { id: item.id, index };
         setDraggingId(item.id);
         if (e.dataTransfer) {
@@ -222,15 +238,17 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
               <div
                 key={item.id}
                 {...cardDragProps(index)}
+                {...releaseDrag.itemProps(item.id)}
                 onClick={() => openItem(item)}
                 className={`group flex-shrink-0 w-[70vw] sm:w-[280px] cursor-pointer rounded-xl overflow-hidden bg-card border border-border hover:border-primary/50 transition-all ${
-                  isAdmin ? (draggingId === item.id ? "cursor-grabbing ring-2 ring-primary" : "cursor-grab") : ""
+                  isAdmin ? (draggingId === item.id || releaseDrag.activeId === item.id ? "cursor-grabbing ring-2 ring-primary" : "cursor-grab") : ""
                 }`}
               >
                 <div className="relative aspect-video bg-muted">
                   <img
                     src={c.banner_url || "/placeholder.svg"}
                     alt={c.title}
+                    draggable={false}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
@@ -238,9 +256,12 @@ const RecentUpdatesSection = ({ isAdmin = false, revision = 0 }: { isAdmin?: boo
                     New
                   </div>
                   {isAdmin && (
-                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-background/85 border border-primary/40 text-[11px] font-semibold text-primary">
-                      #{index + 1}
-                    </div>
+                    <Button type="button" variant="outline" size="sm"
+                      aria-label={`Drag ${c.title} to reorder`}
+                      {...releaseDrag.handleProps(item.id)}
+                      className="absolute top-2 right-2 z-10 h-10 touch-none select-none cursor-grab active:cursor-grabbing bg-background/85 text-primary">
+                      <GripVertical className="h-4 w-4 pointer-events-none" /> #{index + 1}
+                    </Button>
                   )}
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <div className="w-12 h-12 rounded-full bg-primary/90 flex items-center justify-center glow-purple">

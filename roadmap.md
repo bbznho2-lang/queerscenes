@@ -1,5 +1,9 @@
 # Roadmap
 
+## Recent Updates drag repair
+- [x] Add reliable mouse/touch grips in the release editor and public admin cards without changing permissions; check shared ordering, automatic creation, editor mutations and polling.
+- [x] Nine focused tests passed; running editor verified with mouse and real touch events, public admin card with mouse, using mocked releases/permissions. No real catalog order changed and the owner's admin session was not tested.
+
 ## Selected security fixes
 - [x] Protect account deletion identity and revoke deleted accounts' attachment links in both deletion paths; five focused tests passed and both deployed handlers reject invalid sessions.
 - [x] Require the server-verified admin PIN for cross-account profile reads; live policy verified, authenticated admin interaction was not tested.
