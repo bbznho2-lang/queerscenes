@@ -1,0 +1,3 @@
+ALTER POLICY "Admins can view all profiles" ON public.profiles TO authenticated USING ((SELECT public.has_role(auth.uid(), 'admin'::public.app_role)) AND (SELECT public.admin_pin_verified()));
+ALTER POLICY "Users can view own profile" ON public.profiles TO authenticated USING ((SELECT auth.uid()) = user_id);
+CREATE INDEX IF NOT EXISTS profiles_admin_created_id_idx ON public.profiles (created_at DESC, id ASC);

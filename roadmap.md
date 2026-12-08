@@ -105,3 +105,8 @@
 ## Admin supporter total
 - [x] Separate the active supporter total from profile pagination and prevent partial list replacement.
 - [x] Test full profile loading, failure handling and the dashboard total.
+
+## Dashboard timeout
+- [x] Confirm live profile query timeouts and reproduce the zero-user screen.
+- [x] Optimize profile read checks without removing role or PIN requirements.
+- [x] Verify retry handling, complete loading and access checks.

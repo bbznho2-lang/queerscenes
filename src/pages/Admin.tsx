@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Users, BarChart3, Crown, Mail, Eye, Calendar, CreditCard, Trash2, ChevronLeft, ChevronRight, MessageCircle, MousePointerClick, Send, X, Search, UserMinus } from "lucide-react";
@@ -118,6 +118,8 @@ const Admin = () => {
   const [clickStats, setClickStats] = useState<ClickStat[]>([]);
   const [aggregatedClicks, setAggregatedClicks] = useState<AggregatedUserClick[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const dataFetchRunning = useRef(false);
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [premiumEmail, setPremiumEmail] = useState("");
   const [premiumPlan, setPremiumPlan] = useState("monthly");
@@ -235,6 +237,9 @@ const Admin = () => {
 
 
   const fetchData = async (showLoading = true) => {
+    if (dataFetchRunning.current) return;
+    dataFetchRunning.current = true;
+    try {
     if (showLoading) setLoadingData(true);
 
     // The total must not depend on how many profile pages have loaded, and
@@ -274,9 +279,7 @@ const Admin = () => {
       setProfiles(allProfiles);
     } catch (error) {
       console.error("complete admin profiles fetch failed", error);
-      if (showLoading) toast.error("Could not load all users. Please refresh the dashboard.");
-      setLoadingData(false);
-      return;
+      throw error;
     }
 
     const { data: pendingRows, error: pendingError } = await (supabase as any)
@@ -479,8 +482,14 @@ const Admin = () => {
       .limit(500) as any;
     setDeletions((dels as any) || []);
 
-    if (showLoading) setLoadingData(false);
-
+    setLoadError(false);
+    } catch (error) {
+      console.error("admin dashboard fetch failed", error);
+      setLoadError(true);
+    } finally {
+      dataFetchRunning.current = false;
+      setLoadingData(false);
+    }
   };
 
   const applyPremiumUpdate = async (
@@ -798,6 +807,16 @@ const Admin = () => {
   if (loadingData) {
     return <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="animate-pulse text-muted-foreground">Loading dashboard...</div>
+    </div>;
+  }
+
+  if (loadError) {
+    return <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="max-w-sm space-y-4 text-center">
+        <h1 className="text-lg font-bold text-foreground">Dashboard could not load</h1>
+        <p className="text-sm text-muted-foreground">Your users and subscriptions have not been deleted. The request took too long or was interrupted. Please try again.</p>
+        <Button onClick={() => fetchData()}>Retry loading dashboard</Button>
+      </div>
     </div>;
   }
 

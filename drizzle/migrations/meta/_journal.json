@@ -169,6 +169,13 @@
       "when": 1796695541803,
       "tag": "0023_protect_supporter_reads_comments_and_ranking",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796701912573,
+      "tag": "0024_speed_up_admin_profile_reads",
+      "breakpoints": true
     }
   ]
 }
