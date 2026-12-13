@@ -47,6 +47,20 @@ describe("private administrator PIN verification", () => {
     expect(await response.json()).toEqual({ verified: true });
     expect(deps.grant).toHaveBeenCalledExactlyOnceWith(identity);
   });
+  it("accepts an owner-configured PIN without an undocumented minimum", async () => {
+    const syntheticPin = "test";
+    deps.secret = () => syntheticPin;
+    const response = await createPinHandler(deps, {})(request({ pin: syntheticPin }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ verified: true });
+    expect(deps.grant).toHaveBeenCalledExactlyOnceWith(identity);
+  });
+  it("still rejects a different PIN when the configured value is short", async () => {
+    deps.secret = () => "test";
+    const response = await createPinHandler(deps, {})(request({ pin: "wrong" }));
+    expect(await response.json()).toEqual({ verified: false });
+    expect(deps.grant).not.toHaveBeenCalled();
+  });
   it("never reports success after a failed write or returns internal errors", async () => {
     deps.grant = vi.fn().mockRejectedValue(new Error("private internal details"));
     const response = await createPinHandler(deps, {})(request({ pin: fixture }));

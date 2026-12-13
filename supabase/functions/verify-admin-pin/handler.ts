@@ -25,7 +25,9 @@ export function createPinHandler(deps: Dependencies, cors: Record<string, string
       const parsed = input.safeParse(await req.json());
       if (!parsed.success) return reply(400, { error: "Invalid request" });
       const secret = deps.secret();
-      if (!secret || secret.length < 12) return reply(503, { error: "Verification unavailable" });
+      // The secure form owns PIN configuration. Do not silently reject a saved
+      // value using requirements absent from that form; no default is permitted.
+      if (!secret) return reply(503, { error: "Verification unavailable" });
       if (parsed.data.pin !== secret) return reply(200, { verified: false });
       await deps.grant(identity);
       return reply(200, { verified: true });

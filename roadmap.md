@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Administrator PIN sign-in
+- [x] Align verification with secure PIN configuration, removing an undocumented minimum without changing the saved secret, administrator roles or the disabled legacy verifier.
+- [x] Deploy and pass 32 configured-PIN, wrong-PIN, identity and administrative-access tests; signed-out denial checked in browser. Real administrator entry with the private saved PIN remains untested.
 - [x] Correct header-only caller validation to pass the bearer token explicitly, without weakening identity, role or PIN checks.
 - [x] Deploy and pass 15 session/PIN/UI regressions; replace the exposed PIN through the secure form. Real administrator entry was not exercised: the available sandbox token has no session identifier and its account is not an administrator.
 
