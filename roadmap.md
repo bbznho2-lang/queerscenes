@@ -1,5 +1,10 @@
 # Roadmap
 
+## Three selected security alerts
+- [x] Recheck active access on subtitle owner reads and preserve the administrator PIN gate and historical requests.
+- [x] Eight deployed-policy cases and twenty access/public-wishlist tests passed; mark subtitle access fixed and classify the approved public wishlist as not applicable. Leave the PIN alert active pending owner authorization; no real administrator PIN/session was tested.
+- [ ] Replace the source-seeded administrator PIN only after the owner authorizes rotation and a secure delivery/setup method; do not lock out the owner automatically.
+
 ## Administrative access protection
 - [x] Require verified PIN on sensitive dashboard data and role management, preserving own-account reads.
 - [x] Reject public reference clicks carrying identities, payment data, arbitrary metadata or forged timestamps.

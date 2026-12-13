@@ -197,6 +197,13 @@
       "when": 1797126031577,
       "tag": "0027_require_pin_for_sensitive_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797131412395,
+      "tag": "0028_recheck_subtitle_request_read_access",
+      "breakpoints": true
     }
   ]
 }
