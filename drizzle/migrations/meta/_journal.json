@@ -204,6 +204,13 @@
       "when": 1797131412395,
       "tag": "0028_recheck_subtitle_request_read_access",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797132267524,
+      "tag": "0029_retire_source_seeded_admin_pin",
+      "breakpoints": true
     }
   ]
 }

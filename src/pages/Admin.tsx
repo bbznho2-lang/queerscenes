@@ -775,10 +775,11 @@ const Admin = () => {
       setPinChecking(true);
       setPinError("");
       try {
-        const { data, error } = await supabase.rpc("verify_admin_pin" as any, { _pin: pinInput });
+        const { data, error } = await supabase.functions.invoke("verify-admin-pin", { body: { pin: pinInput } });
         if (error) {
           setPinError("Unable to verify access right now. Please wait a moment and try again.");
-        } else if (data === true) {
+        } else if (data?.verified === true) {
+          setPinInput("");
           setPinUnlocked(true);
         } else {
           setPinError("Incorrect password");
@@ -794,7 +795,7 @@ const Admin = () => {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <form onSubmit={submitPin} className="w-full max-w-xs space-y-4 rounded-2xl border border-border bg-card p-6">
           <h1 className="text-lg font-bold text-foreground text-center">Admin password</h1>
-          <Input type="password" inputMode="numeric" autoFocus value={pinInput} onChange={(e) => setPinInput(e.target.value)} placeholder="Password" />
+          <Input type="password" autoComplete="current-password" maxLength={256} autoFocus value={pinInput} onChange={(e) => setPinInput(e.target.value)} placeholder="Password" />
           {pinError && <p className="text-sm text-destructive text-center">{pinError}</p>}
           <Button type="submit" className="w-full" disabled={pinChecking || !pinInput}>
             {pinChecking ? "Checking..." : "Enter"}

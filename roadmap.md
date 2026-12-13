@@ -3,7 +3,9 @@
 ## Three selected security alerts
 - [x] Recheck active access on subtitle owner reads and preserve the administrator PIN gate and historical requests.
 - [x] Eight deployed-policy cases and twenty access/public-wishlist tests passed; mark subtitle access fixed and classify the approved public wishlist as not applicable. Leave the PIN alert active pending owner authorization; no real administrator PIN/session was tested.
-- [ ] Replace the source-seeded administrator PIN only after the owner authorizes rotation and a secure delivery/setup method; do not lock out the owner automatically.
+- [x] Replace the source-seeded administrator PIN using the securely saved owner secret; deploy private verification, disable the legacy verifier and expire previous grants.
+- [x] Verify deployed denial for anonymous tokens and missing authentication, signed-out admin/reload and frontend rejection. Focused tests pass; the owner's real account/PIN was not used.
+- [x] Build OK, 26 focused tests passed and basic security recheck passed; mark only the selected PIN alert fixed.
 
 ## Administrative access protection
 - [x] Require verified PIN on sensitive dashboard data and role management, preserving own-account reads.

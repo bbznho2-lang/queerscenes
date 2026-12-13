@@ -32,3 +32,4 @@
 - The admin dashboard refetches data on a 60s interval alongside realtime channels; keep the polling fallback so the panel still updates if the realtime socket drops.
 - Premium inserts/updates require service-role authority or a transaction flag in verified claim/admin functions; direct admin writes cannot elevate access.
 - Private attachments use authenticated downloads, not bearer links; revoke cached object URLs on denial, close or account changes without restarting authorized playback.
+- verify-admin-pin uses secrets to stop PIN leaks.
