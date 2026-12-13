@@ -1,7 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createPinHandler } from "./handler.ts";
-import { verifyPinCaller } from "./identity.ts";
 
 Deno.serve(async (req) => {
   // Per-request clients prevent one caller's authorization from leaking to another.
@@ -12,7 +11,11 @@ Deno.serve(async (req) => {
         global: { headers: { Authorization: authorization } },
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      return verifyPinCaller(caller, authorization.slice("Bearer ".length));
+      const { data, error } = await caller.auth.getClaims();
+      if (error || !data?.claims?.sub || typeof data.claims.session_id !== "string") return null;
+      const { data: current, error: userError } = await caller.auth.getUser();
+      if (userError || current.user?.id !== data.claims.sub) return null;
+      return { userId: current.user.id, sessionId: data.claims.session_id };
     },
     isAdmin: async ({ userId }) => {
       const { data, error } = await caller.rpc("has_role", { _user_id: userId, _role: "admin" });
