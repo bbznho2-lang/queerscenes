@@ -1,5 +1,6 @@
 import Stripe from "npm:stripe@17.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { literalEmailPattern } from "./email-filter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
     const { data: existing, error: lookupErr } = await supabase
       .from("profiles")
       .select("user_id")
-      .ilike("email", email)
+      .ilike("email", literalEmailPattern(email))
       .maybeSingle();
     if (lookupErr) console.error("[stripe-webhook] profile lookup error", lookupErr);
 
@@ -122,7 +123,7 @@ Deno.serve(async (req) => {
       await supabase
         .from("pending_supporters")
         .update({ status: "claimed", claimed_at: new Date().toISOString() })
-        .ilike("email", email)
+        .ilike("email", literalEmailPattern(email))
         .eq("status", "paid");
 
       await sendWelcomeDM(existing.user_id);
@@ -176,7 +177,7 @@ Deno.serve(async (req) => {
         const { data: prof } = await supabase
           .from("profiles")
           .select("user_id")
-          .ilike("email", opts.email)
+          .ilike("email", literalEmailPattern(opts.email))
           .maybeSingle();
         userId = prof?.user_id ?? null;
       }
@@ -197,7 +198,7 @@ Deno.serve(async (req) => {
         const { data: byEmail } = await supabase
           .from("referral_events")
           .select("ref_code")
-          .ilike("email", opts.email.trim().toLowerCase())
+          .ilike("email", literalEmailPattern(opts.email))
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -267,7 +268,7 @@ Deno.serve(async (req) => {
         const { data: byEmail } = await supabase
           .from("referral_events")
           .select("ref_code")
-          .ilike("email", opts.email.trim().toLowerCase())
+          .ilike("email", literalEmailPattern(opts.email))
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -357,7 +358,7 @@ Deno.serve(async (req) => {
       .select("user_id, first_name, last_name, premium_plan, premium_expires_at");
     const { data: profile, error: profileError } = metadataUserId
       ? await profileQuery.eq("user_id", metadataUserId).maybeSingle()
-      : await profileQuery.ilike("email", email).maybeSingle();
+      : await profileQuery.ilike("email", literalEmailPattern(email)).maybeSingle();
     if (profileError) throw profileError;
 
     const userId = profile?.user_id || metadataUserId;
@@ -378,7 +379,7 @@ Deno.serve(async (req) => {
       const { data: otherEntitlement, error: otherError } = await supabase
         .from("pending_supporters")
         .select("id, stripe_subscription_id")
-        .ilike("email", email)
+        .ilike("email", literalEmailPattern(email))
         .in("status", ["pending", "paid", "claimed"])
         .in("plan", ["monthly", "quarterly", "annual", "yearly"])
         .gt("premium_expires_at", new Date().toISOString())

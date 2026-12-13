@@ -1,5 +1,11 @@
 # Roadmap
 
+## Five selected billing/comment security alerts
+- [x] Escape literal emails in all seven webhook profile, purchase and referral matches; preserve case-insensitive legacy addresses.
+- [x] Reject replies pointing to comments on another title before inbox notifications; keep historical comments/messages untouched.
+- [x] Eleven focused tests and eleven read-only PostgreSQL cases passed; applied trigger verified and deployed webhook rejects invalid signatures. Mark only the four selected alerts fixed. No real payment or comment was submitted.
+- [ ] Refund access handling awaits owner confirmation: revoke fully refunded subscription access only, preserving other valid entitlements and partial refunds.
+
 ## Two selected playback/deletion security alerts
 - [x] Require active access for all four title/episode link readers, preserving public metadata and existing subscriptions.
 - [x] Require current caller-scoped administrator role and PIN verification before elevated account-deletion operations; keep self-deletion unchanged.
