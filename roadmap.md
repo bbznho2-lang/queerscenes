@@ -2,7 +2,7 @@
 
 ## Administrator PIN sign-in
 - [x] Correct header-only caller validation to pass the bearer token explicitly, without weakening identity, role or PIN checks.
-- [ ] Deploy and run session-validation regressions; do not use or restore the PIN exposed in chat.
+- [x] Deploy and pass 15 session/PIN/UI regressions; replace the exposed PIN through the secure form. Real administrator entry was not exercised: the available sandbox token has no session identifier and its account is not an administrator.
 
 ## Three selected security alerts
 - [x] Recheck active access on subtitle owner reads and preserve the administrator PIN gate and historical requests.
