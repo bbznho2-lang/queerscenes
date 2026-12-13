@@ -1,5 +1,9 @@
 # Roadmap
 
+## Administrator PIN sign-in
+- [x] Correct header-only caller validation to pass the bearer token explicitly, without weakening identity, role or PIN checks.
+- [ ] Deploy and run session-validation regressions; do not use or restore the PIN exposed in chat.
+
 ## Three selected security alerts
 - [x] Recheck active access on subtitle owner reads and preserve the administrator PIN gate and historical requests.
 - [x] Eight deployed-policy cases and twenty access/public-wishlist tests passed; mark subtitle access fixed and classify the approved public wishlist as not applicable. Leave the PIN alert active pending owner authorization; no real administrator PIN/session was tested.
