@@ -9,6 +9,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({
 }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   from: mocks.from, channel: mocks.channel,
+  rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
 } }));
 
 import Admin from './Admin';

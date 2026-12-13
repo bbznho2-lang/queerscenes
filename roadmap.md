@@ -1,5 +1,10 @@
 # Roadmap
 
+## Administrative access protection
+- [x] Require verified PIN on sensitive dashboard data and role management, preserving own-account reads.
+- [x] Reject public reference clicks carrying identities, payment data, arbitrary metadata or forged timestamps.
+- [x] Seventeen access regressions passed; signed-out /admin and reload checked in the browser, applied policies and build verified. The owner’s real account/PIN was not used.
+
 ## Selected supporter security alerts
 - [x] Require verified admin PIN for pending supporter reads and verify the applied policy.
 - [x] Restrict new comments/replies to active access and show only server-verified badges in full comments and previews.

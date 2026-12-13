@@ -190,6 +190,13 @@
       "when": 1796702957038,
       "tag": "0026_verify_selected_security_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797126031577,
+      "tag": "0027_require_pin_for_sensitive_admin_access",
+      "breakpoints": true
     }
   ]
 }
