@@ -1,5 +1,11 @@
 # Roadmap
 
+## Two selected playback/deletion security alerts
+- [x] Require active access for all four title/episode link readers, preserving public metadata and existing subscriptions.
+- [x] Require current caller-scoped administrator role and PIN verification before elevated account-deletion operations; keep self-deletion unchanged.
+- [x] Deploy account-deletion protection and pass 22 focused tests; live checks confirm four unconditional playback gates, denial without access and preserved title/episode links for an active supporter. No real account was deleted.
+- [x] Build OK; browser verifies signed-out playback/admin gates and deployed deletion rejects invalid authentication. Mark only the two selected alerts fixed; five other active findings remain unchanged. Actual deletion with an administrator account was not exercised.
+
 ## Administrator PIN sign-in
 - [x] Align verification with secure PIN configuration, removing an undocumented minimum without changing the saved secret, administrator roles or the disabled legacy verifier.
 - [x] Deploy and pass 32 configured-PIN, wrong-PIN, identity and administrative-access tests; signed-out denial checked in browser. Real administrator entry with the private saved PIN remains untested.

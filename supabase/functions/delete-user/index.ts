@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanupAccountMedia, deletionEmail } from "../_shared/account-deletion.ts";
+import { canDeleteOtherAccounts } from "./authorization.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +28,7 @@ Deno.serve(async (req) => {
     const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
-    const { data: { user: caller } } = await userClient.auth.getUser();
+    const { data: { user: caller } } = await userClient.auth.getUser(authHeader.replace(/^Bearer\s+/i, "").trim());
     if (!caller) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -35,20 +36,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-    const { data: roleCheck } = await adminClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", caller.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (!roleCheck) {
+    if (!await canDeleteOtherAccounts(userClient, caller.id)) {
       return new Response(JSON.stringify({ error: "Admin only" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // No account data is read or changed until the current PIN session is verified.
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     const { user_id } = await req.json();
     if (!user_id) {

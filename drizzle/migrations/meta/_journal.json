@@ -211,6 +211,13 @@
       "when": 1797132267524,
       "tag": "0029_retire_source_seeded_admin_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797134005011,
+      "tag": "0030_require_active_access_for_all_playback_links",
+      "breakpoints": true
     }
   ]
 }
