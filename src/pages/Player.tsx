@@ -199,14 +199,14 @@ const Player = () => {
       }
     }
 
-    if (data.type === "serie" || data.type === "novela" || data.type === "anime" || data.type === "reality") {
+    if (data.type === "serie" || data.type === "novela" || data.type === "anime" || data.type === "animation" || data.type === "reality") {
       const { data: duplicates } = await supabase
         .from("contents")
         .select("id, title, year, tag, type, banner_url, section, position, is_archived, is_premium, supporter_player_enabled, synopsis, preview_video_url, cast_members")
         // Wildcards tolerate stray spaces around titles (e.g. "Title " vs "Title");
         // exact trimmed match is enforced by the filter below.
         .ilike("title", `%${data.title.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
-        .in("type", ["serie", "novela", "anime", "reality"]);
+        .in("type", ["serie", "novela", "anime", "animation", "reality"]);
       const matchingContents = ((duplicates || []) as ContentItem[]).filter(
         (item) => (isAdmin ? !isRetiredCatalogSection(item.section) : isPublicCatalogContent(item)) &&
           item.title.trim().toLocaleLowerCase() === data.title.trim().toLocaleLowerCase(),
@@ -1001,7 +1001,7 @@ const Player = () => {
                     <Skeleton className="h-12 w-full rounded-lg" />
                     <Skeleton className="h-12 w-full rounded-lg" />
                   </div>
-                ) : !linksLoading && content && (currentEp || !(content.type === "serie" || content.type === "novela" || content.type === "anime" || content.type === "reality")) ? (
+                ) : !linksLoading && content && (currentEp || !(content.type === "serie" || content.type === "novela" || content.type === "anime" || content.type === "animation" || content.type === "reality")) ? (
                   <div className={isMobile ? "mt-4 px-3" : "mt-5"}>
                     <p className="text-sm text-muted-foreground">No links available for this {currentEp ? "episode" : "title"} yet.</p>
                   </div>
@@ -1041,7 +1041,7 @@ const Player = () => {
 
 
       {accessResolved && content && (() => {
-        const isEpisodic = content.type === "serie" || content.type === "novela" || content.type === "anime" || content.type === "reality";
+        const isEpisodic = content.type === "serie" || content.type === "novela" || content.type === "anime" || content.type === "animation" || content.type === "reality";
         const hasEpisodes = !premiumBlocked && isEpisodic && episodes.length > 0;
         const trailer = (content as any)?.preview_video_url?.trim() || "";
         const tabs: { key: typeof detailTab; label: string }[] = [
@@ -1054,7 +1054,7 @@ const Player = () => {
         const active = tabs.some((t) => t.key === detailTab) ? detailTab : tabs[0].key;
         const seasons = [...new Set(episodes.map((e) => e.season))].sort((a, b) => a - b);
         const filteredEps = episodes.filter((e) => e.season === selectedSeason);
-        const typeLabel = content.type === "serie" ? "Series" : content.type === "novela" ? "Soap Opera" : content.type === "reality" ? "Reality Show" : "Movie";
+        const typeLabel = content.type === "serie" ? "Series" : content.type === "novela" ? "Soap Opera" : content.type === "reality" ? "Reality Show" : content.type === "anime" ? "Anime" : content.type === "animation" ? "Animation" : "Movie";
         const isTrailerIframe = trailer.toLowerCase().startsWith("<iframe");
 
         return (

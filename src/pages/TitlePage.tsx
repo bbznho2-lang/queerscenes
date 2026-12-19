@@ -316,7 +316,7 @@ const TitlePage = () => {
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": (content.type || "").toLowerCase().includes("series") ? "TVSeries" : "Movie",
+    "@type": ["serie", "series", "novela", "anime", "animation"].includes((content.type || "").toLowerCase()) ? "TVSeries" : "Movie",
     name: content.title,
     description: synopsis || undefined,
     image: content.banner_url || undefined,
@@ -361,6 +361,8 @@ const TitlePage = () => {
                 if (t.includes("filme") || t.includes("movie")) return "Movie";
                 if (t.includes("novela") || t.includes("soap")) return "Soap Opera";
                 if (t.includes("reality")) return "Reality Show";
+                if (t === "anime") return "Anime";
+                if (t === "animation") return "Animation";
                 if (t.includes("serie")) return "Series";
 
                 return content.type;

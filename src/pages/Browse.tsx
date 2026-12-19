@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Plus, Menu, X, Search, Bookmark, LogOut, Pencil, Trash2, Crown, Settings, Sparkles, Instagram, Youtube, Facebook, Music2, StarOff, GripVertical } from "lucide-react";
 import { XIcon } from "@/components/icons/XIcon";
@@ -17,6 +17,7 @@ import SiteNoteBanner from "@/components/SiteNoteBanner";
 import RecentUpdatesSection from "@/components/RecentUpdatesSection";
 import ContinueWatchingSection from "@/components/ContinueWatchingSection";
 import { slugify } from "@/lib/slug";
+import { filterAnimationCategory, getAvailableAnimationFilters, type AnimationCategoryFilter } from "@/lib/animation-category";
 import { isRetiredCatalogSection } from "@/lib/catalog-sections";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,7 +99,7 @@ const ContentCard = ({
           {item.tag}
         </span>
         <h3 className="text-sm sm:text-base font-semibold text-foreground leading-tight">{item.title}</h3>
-        <p className="text-xs text-muted-foreground">{item.year} · {item.type === "serie" ? "Series" : item.type === "novela" ? "Soap Opera" : item.type === "reality" ? "Reality Show" : "Movie"}</p>
+        <p className="text-xs text-muted-foreground">{item.year} · {item.type === "serie" ? "Series" : item.type === "novela" ? "Soap Opera" : item.type === "reality" ? "Reality Show" : item.type === "anime" ? "Anime" : item.type === "animation" ? "Animation" : "Movie"}</p>
         <p className="text-[10px] sm:text-xs text-muted-foreground/80 mt-1 line-clamp-2 leading-snug">
           {item.synopsis?.trim() || "No synopsis available."}
         </p>
@@ -175,6 +176,7 @@ const Browse = () => {
   const [currentBanner, setCurrentBanner] = useState(0);
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     const fetchPremium = async () => {
@@ -245,6 +247,22 @@ const Browse = () => {
   const filmes = visibleContents.filter((c) => c.section === "filmes");
   const novelas = visibleContents.filter((c) => c.section === "novelas");
   const realities = visibleContents.filter((c) => c.section === "realities");
+  const animationAnime = visibleContents.filter((c) => c.section === "animation-anime");
+  const availableAnimationFilters = getAvailableAnimationFilters(animationAnime);
+  const requestedAnimationFilter = searchParams.get("animation") as AnimationCategoryFilter | null;
+  const activeAnimationFilter = requestedAnimationFilter && availableAnimationFilters.includes(requestedAnimationFilter)
+    ? requestedAnimationFilter
+    : "all";
+  const filteredAnimationAnime = filterAnimationCategory(animationAnime, activeAnimationFilter);
+
+  const changeAnimationFilter = (filter: AnimationCategoryFilter) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (filter === "all") next.delete("animation");
+      else next.set("animation", filter);
+      return next;
+    }, { replace: true });
+  };
 
   const watchlistItems = visibleContents.filter((c) => watchlistIds.has(c.id));
   const top10Items = buildUniqueTopContent(visibleContents, top10Ids, 10);
@@ -276,7 +294,9 @@ const Browse = () => {
   const handleRemoveFromExclusives = async (item: ContentItem) => {
     if (!confirm("Remove from Exclusives? The title will stay in the catalog.")) return;
     const fallbackSection =
-      item.type === "filme" ? "filmes" : item.type === "novela" ? "novelas" : "series";
+      item.type === "anime" || item.type === "animation"
+        ? "animation-anime"
+        : item.type === "filme" ? "filmes" : item.type === "novela" ? "novelas" : "series";
     const { error } = await supabase
       .from("contents")
       .update({ section: fallbackSection })
@@ -380,6 +400,7 @@ const Browse = () => {
     { label: "Movies", icon: "🎬", action: () => { setMenuOpen(false); document.getElementById("filmes")?.scrollIntoView({ behavior: "smooth" }); } },
     { label: "Soap Operas", icon: "💕", action: () => { setMenuOpen(false); document.getElementById("novelas")?.scrollIntoView({ behavior: "smooth" }); } },
     { label: "Reality Shows", icon: "🎤", action: () => { setMenuOpen(false); document.getElementById("realities")?.scrollIntoView({ behavior: "smooth" }); } },
+    { label: "Animation & Anime", icon: "🌸", action: () => { setMenuOpen(false); document.getElementById("animation-anime")?.scrollIntoView({ behavior: "smooth" }); } },
 
     
     { label: "My List", icon: "🔖", action: () => { setMenuOpen(false); document.getElementById("minha-lista")?.scrollIntoView({ behavior: "smooth" }); } },
@@ -586,7 +607,7 @@ const Browse = () => {
                           <span className="qs-top10-bignum" aria-hidden>{rank}</span>
                           <div className="qs-top10-meta">
                             <p className="qs-top10-fname">{item.title}</p>
-                            <p className="qs-top10-ftag">{item.year} · {item.type === "serie" ? "Series" : item.type === "novela" ? "Soap Opera" : item.type === "reality" ? "Reality Show" : "Movie"}</p>
+                            <p className="qs-top10-ftag">{item.year} · {item.type === "serie" ? "Series" : item.type === "novela" ? "Soap Opera" : item.type === "reality" ? "Reality Show" : item.type === "anime" ? "Anime" : item.type === "animation" ? "Animation" : "Movie"}</p>
                           </div>
                         </div>
                       </article>
@@ -734,6 +755,59 @@ const Browse = () => {
 
 
 
+
+        {/* ANIMATION & ANIME */}
+        <section id="animation-anime" className="py-10 sm:py-16 px-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-center justify-between mb-6 gap-3">
+              <h2 className="text-xl sm:text-2xl font-black neon-text-purple flex items-center gap-2">
+                <span>🌸</span> Animation & Anime
+              </h2>
+              {isAdmin && (
+                <button onClick={() => handleNew("animation-anime", "anime")} className="w-9 h-9 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors" title="Add anime or animation">
+                  <Plus className="w-5 h-5 text-primary" />
+                </button>
+              )}
+            </div>
+            {availableAnimationFilters.length > 0 && (
+              <div className="flex gap-2 flex-wrap mb-5 -mt-2" aria-label="Animation & Anime filters">
+                {availableAnimationFilters.map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={activeAnimationFilter === filter}
+                    onClick={() => changeAnimationFilter(filter)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                      activeAnimationFilter === filter
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
+                    }`}
+                  >
+                    {filter === "all" ? "All" : filter === "anime" ? "Anime" : "Animation"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {filteredAnimationAnime.length > 0 ? (
+              <AutoScrollRow>
+                {filteredAnimationAnime.map((item, index) => (
+                  <div
+                    key={item.id}
+                    {...(activeAnimationFilter === "all"
+                      ? dragProps("animation-anime", filteredAnimationAnime, index)
+                      : { className: "flex-shrink-0 w-[45vw] sm:w-[200px]" })}
+                  >
+                    <ContentCard item={item} isAdmin={isAdmin} onEdit={() => handleEdit(item)} onDelete={() => handleDelete(item.id)} onClickTrack={() => trackClick(item.id)} isInWatchlist={watchlistIds.has(item.id)} onToggleWatchlist={() => toggleWatchlist(item.id)} userIsPremium={userIsPremium} orderIndex={isAdmin && activeAnimationFilter === "all" ? index : undefined} />
+                  </div>
+                ))}
+              </AutoScrollRow>
+            ) : (
+              <p className="text-muted-foreground text-center py-8">
+                {isAdmin ? "Click + to add anime or animation" : "New content coming soon!"}
+              </p>
+            )}
+          </div>
+        </section>
 
         {/* MY LIST */}
         <section id="minha-lista" className="py-10 sm:py-16 px-4">

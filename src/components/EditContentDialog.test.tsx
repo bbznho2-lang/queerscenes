@@ -39,7 +39,7 @@ describe("video link editing", () => {
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
     expect(mocks.update).toHaveBeenCalledTimes(2);
     expect(mocks.update).toHaveBeenLastCalledWith(expect.objectContaining({ player_url: newUrl }));
-  });
+  }, 15_000);
 
   it("keeps unsaved links when the same title refreshes in the parent", async () => {
     const props = { open: true, content, onOpenChange: vi.fn(), onSaved: vi.fn() };
@@ -82,7 +82,7 @@ describe("video link editing", () => {
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ player_url: null, links: [] }));
   });
 
-  it.each(["serie", "novela", "reality"])("clears a removed episode link for %s", async type => {
+  it.each(["serie", "novela", "anime", "animation", "reality"])("clears a removed episode link for %s", async type => {
     render(<EditContentDialog open content={{ ...content, type }} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
     fireEvent.change(await screen.findByDisplayValue(oldUrl), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

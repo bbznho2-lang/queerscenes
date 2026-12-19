@@ -34,7 +34,7 @@ type Kind = "series" | "movie" | "reality";
 const kindOf = (type?: string | null): Kind => {
   const value = String(type || "").toLowerCase();
   if (value === "reality") return "reality";
-  if (["serie", "series", "novela", "anime"].includes(value)) return "series";
+  if (["serie", "series", "novela", "anime", "animation"].includes(value)) return "series";
   return "movie";
 };
 

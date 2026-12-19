@@ -19,7 +19,7 @@ describe("retired catalog categories", () => {
     expect(isRetiredCatalogSection(" BL ")).toBe(true);
   });
   it("preserves the remaining sections", () => {
-    for (const section of ["series", "filmes", "novelas", "realities", "exclusivos"]) {
+    for (const section of ["series", "filmes", "novelas", "realities", "animation-anime", "exclusivos"]) {
       expect(isRetiredCatalogSection(section)).toBe(false);
     }
   });

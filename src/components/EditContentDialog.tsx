@@ -219,7 +219,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
       }
 
 
-      if (contentId && (type === "serie" || type === "novela" || type === "anime" || type === "reality")) {
+      if (contentId && (type === "serie" || type === "novela" || type === "anime" || type === "animation" || type === "reality")) {
         for (const ep of episodes) {
           // Don't rewrite every chapter: a long series can otherwise time out,
           // and stale unchanged rows can overwrite newer edits in another tab.
@@ -357,6 +357,8 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
                   <SelectItem value="filme">Movie</SelectItem>
                   <SelectItem value="novela">Soap Opera</SelectItem>
                   <SelectItem value="reality">Reality Show</SelectItem>
+                  <SelectItem value="anime">Anime</SelectItem>
+                  <SelectItem value="animation">Animation</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -369,6 +371,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
                   <SelectItem value="filmes">Movies</SelectItem>
                   <SelectItem value="novelas">Soap Operas</SelectItem>
                   <SelectItem value="realities">Reality Shows</SelectItem>
+                  <SelectItem value="animation-anime">Animation & Anime</SelectItem>
                   <SelectItem value="exclusivos">Queer Scenes Exclusives</SelectItem>
                 </SelectContent>
               </Select>
@@ -490,7 +493,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
   />
 </div>
 
-          {(type === "serie" || type === "novela" || type === "anime" || type === "reality") && (
+          {(type === "serie" || type === "novela" || type === "anime" || type === "animation" || type === "reality") && (
             <div className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-foreground">Episodes</label>
