@@ -1,6 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { z } from 'npm:zod@3'
 import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts'
+import { canNotifyTitleRequester, verifiedTitleRequestRecipient } from './authorization.ts'
 
 function jsonResponse(data: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -8,6 +10,8 @@ function jsonResponse(data: Record<string, unknown>, status = 200): Response {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
+
+const input = z.object({ requestId: z.string().uuid() }).strict()
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -19,54 +23,69 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!supabaseUrl || !supabaseServiceKey) {
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) {
     console.error('Missing required environment variables')
     return jsonResponse({ error: 'Server configuration error' }, 500)
   }
 
-  // Admin-only: verify the caller's JWT and admin role.
   const authHeader = req.headers.get('Authorization')
   if (!authHeader?.startsWith('Bearer ')) {
     return jsonResponse({ error: 'Unauthorized' }, 401)
   }
-  const supabase = createClient(supabaseUrl, supabaseServiceKey)
-  const { data: userData, error: userError } = await supabase.auth.getUser(
-    authHeader.slice('Bearer '.length).trim()
-  )
+
+  // Role and PIN checks always use the caller's token, never elevated credentials.
+  const caller = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const token = authHeader.slice('Bearer '.length).trim()
+  const { data: userData, error: userError } = await caller.auth.getUser(token)
   if (userError || !userData.user) {
     return jsonResponse({ error: 'Unauthorized' }, 401)
   }
-  const { data: isAdmin } = await supabase.rpc('has_role', {
-    _user_id: userData.user.id,
-    _role: 'admin',
-  })
-  if (!isAdmin) {
+  if (!await canNotifyTitleRequester(caller, userData.user.id)) {
     return jsonResponse({ error: 'Forbidden' }, 403)
   }
 
   let requestId: string
   try {
-    const body = await req.json()
-    requestId = body.requestId
-    if (typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(requestId)) {
-      return jsonResponse({ error: 'requestId is required' }, 400)
-    }
+    const parsed = input.safeParse(await req.json())
+    if (!parsed.success) return jsonResponse({ error: 'Invalid request' }, 400)
+    requestId = parsed.data.requestId
   } catch {
     return jsonResponse({ error: 'Invalid JSON in request body' }, 400)
   }
 
+  // No request or account data is read with elevated credentials before authorization.
+  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
   const { data: request, error: lookupError } = await supabase
     .from('title_requests')
-    .select('id, email, title_name')
+    .select('id, user_id, email, title_name, status')
     .eq('id', requestId)
     .maybeSingle()
 
   if (lookupError || !request) {
     return jsonResponse({ error: 'Title request not found' }, 404)
   }
+  if (request.status !== 'added') {
+    return jsonResponse({ error: 'Title request is not marked as added' }, 409)
+  }
+
+  let account = null
+  if (request.user_id) {
+    const { data } = await supabase.auth.admin.getUserById(request.user_id)
+    account = data.user
+  }
+  const recipient = verifiedTitleRequestRecipient(request, account)
+  if (!recipient) {
+    return jsonResponse({ error: 'Requester email is not verified' }, 403)
+  }
 
   try {
-    const result = await sendTemplateEmail('title-added', request.email, {
+    const result = await sendTemplateEmail('title-added', recipient, {
       templateData: {
         titleName: request.title_name,
         titleUrl: 'https://queerscenes.lovable.app/browse',
@@ -76,7 +95,7 @@ Deno.serve(async (req) => {
     const { error: logError } = await supabase.from('email_send_log').insert({
       message_id: null,
       template_name: 'title-added',
-      recipient_email: request.email,
+      recipient_email: recipient,
       status: result.sent ? 'sent' : 'suppressed',
     })
     if (logError) console.error('Failed to write email_send_log', { code: logError.code, message: logError.message })
@@ -87,7 +106,7 @@ Deno.serve(async (req) => {
     const { error: logError } = await supabase.from('email_send_log').insert({
       message_id: null,
       template_name: 'title-added',
-      recipient_email: request.email,
+      recipient_email: recipient,
       status: 'failed',
       error_message: message.slice(0, 1000),
     })

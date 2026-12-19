@@ -93,7 +93,7 @@ const Wishlist = () => {
         note: note.trim().slice(0, 800) || null,
       });
       if (error) throw error;
-      toast.success("Request sent 💜 We'll email you if we add it.");
+      toast.success(user ? "Request sent 💜 We'll email you if we add it." : "Request sent 💜");
       setTitleName("");
       setNote("");
       setGenre("");
@@ -128,7 +128,9 @@ const Wishlist = () => {
         </p>
 
         <div className="mt-5 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-center text-xs font-semibold text-foreground">
-          💜 If we add a title you requested, we'll send you an email so you're the first to know.
+          {user
+            ? "💜 If we add a title you requested, we'll send you an email so you're the first to know."
+            : "💜 Sign in before submitting your request to receive title-added notifications."}
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-3">

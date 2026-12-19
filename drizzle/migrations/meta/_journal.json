@@ -225,6 +225,13 @@
       "when": 1797134445015,
       "tag": "0031_validate_comment_reply_title",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797698826141,
+      "tag": "0032_require_pin_for_social_link_changes",
+      "breakpoints": true
     }
   ]
 }
