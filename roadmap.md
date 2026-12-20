@@ -1,5 +1,9 @@
 # Roadmap
 
+## Animation & Anime title saving
+- [x] Confirm the failed save and extend the catalog section/type checks without changing existing records or access rules.
+- [x] Verify creation for Anime and Animation, category display and existing category compatibility: 27 focused tests, 14 live read-only constraint checks and browser creation/filter checks with mocked administrator/save responses passed. No real titles or account permissions changed.
+
 ## Five selected billing/comment security alerts
 - [x] Escape literal emails in all seven webhook profile, purchase and referral matches; preserve case-insensitive legacy addresses.
 - [x] Reject replies pointing to comments on another title before inbox notifications; keep historical comments/messages untouched.

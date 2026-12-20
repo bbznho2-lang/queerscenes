@@ -232,6 +232,13 @@
       "when": 1797698826141,
       "tag": "0032_require_pin_for_social_link_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797729001057,
+      "tag": "0033_allow_animation_anime_catalog_entries",
+      "breakpoints": true
     }
   ]
 }

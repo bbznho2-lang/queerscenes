@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EditContentDialog from "./EditContentDialog";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), success: vi.fn(), error: vi.fn(), single: vi.fn(), update: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), success: vi.fn(), error: vi.fn(), single: vi.fn(), update: vi.fn(), insert: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { ...mocks, rpc: (...args: unknown[]) => {
   const request = mocks.rpc(...args);
   const builder = Object.assign(request, {
@@ -26,10 +26,21 @@ beforeEach(() => {
   mocks.single.mockResolvedValue({ data: { id: "saved" }, error: null });
   const chain = { eq: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: mocks.single };
   mocks.update.mockReturnValue(chain);
-  mocks.from.mockReturnValue({ update: mocks.update });
+  mocks.insert.mockReturnValue(chain);
+  mocks.from.mockReturnValue({ update: mocks.update, insert: mocks.insert });
 });
 
 describe("video link editing", () => {
+  it.each(["anime", "animation"])("creates a new %s in Animation & Anime", async type => {
+    const onSaved = vi.fn();
+    render(<EditContentDialog open content={null} defaults={{ section: "animation-anime", type }} onOpenChange={vi.fn()} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ type, section: "animation-anime" }));
+    expect(mocks.success).toHaveBeenCalledWith("Saved successfully!");
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
   it("saves only the edited chapter in a long series", async () => {
     const manyEpisodes = Array.from({ length: 150 }, (_, index) => ({ ...episode, id: `ep-${index}`, title: `Episode ${index + 1}`, episode_number: index + 1, links: [{ title: "Watch", type: "embed", url: `${oldUrl}/${index}` }] }));
     mocks.rpc.mockImplementation((name: string) => Promise.resolve({ data: name === "admin_get_episodes" ? manyEpisodes : [{ ...content, links: [] }], error: null }));
