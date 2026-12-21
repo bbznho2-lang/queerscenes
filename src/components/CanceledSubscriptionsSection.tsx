@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { CircleOff, Plus, Trash2, ChevronLeft, ChevronRight, Pencil, Search } from "lucide-react";
 import { formatSpDate } from "@/lib/sp-time";
+import { revokeSupporterByEmail } from "@/lib/revoke-supporter";
 
 interface CanceledRow {
   id: string;
@@ -86,15 +87,7 @@ export default function CanceledSubscriptionsSection() {
       if (insErr) throw insErr;
 
       if (cancelAccess) {
-        await (supabase as any)
-          .from("profiles")
-          .update({ is_premium: false, premium_plan: null, premium_expires_at: null })
-          .ilike("email", emailTrimmed);
-        await (supabase as any)
-          .from("pending_supporters")
-          .update({ status: "canceled", premium_expires_at: new Date(Date.now() - 1000).toISOString() })
-          .ilike("email", emailTrimmed)
-          .gt("premium_expires_at", new Date().toISOString());
+        await revokeSupporterByEmail(emailTrimmed);
       }
 
       toast.success("Cancellation logged");

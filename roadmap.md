@@ -1,5 +1,10 @@
 # Roadmap
 
+## Two selected access revocation security alerts
+- [x] Replace both manual email-revocation paths with a PIN-verified atomic operation, preserving Stripe's separate subscription scope.
+- [x] Require a valid PIN for administrative private-attachment reads; preserve recipient access and denial-driven cache cleanup.
+- [x] Build OK; 12 focused tests and 14 read-only database control/case checks passed. Browser confirms unsigned dashboard/reload gates and deployed revocation denial. No real account access was revoked or private attachment downloaded; update only the two selected findings.
+
 ## Animation & Anime title saving
 - [x] Confirm the failed save and extend the catalog section/type checks without changing existing records or access rules.
 - [x] Verify creation for Anime and Animation, category display and existing category compatibility: 27 focused tests, 14 live read-only constraint checks and browser creation/filter checks with mocked administrator/save responses passed. No real titles or account permissions changed.

@@ -1218,6 +1218,10 @@ export type Database = {
         Returns: Json
       }
       admin_pin_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
+      admin_revoke_supporter_by_email: {
+        Args: { _email: string }
+        Returns: Json
+      }
       admin_send_direct_message: {
         Args: {
           _body: string

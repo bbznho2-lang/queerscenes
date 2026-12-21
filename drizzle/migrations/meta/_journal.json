@@ -239,6 +239,13 @@
       "when": 1797729001057,
       "tag": "0033_allow_animation_anime_catalog_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797823632505,
+      "tag": "0034_secure_supporter_revocation_and_private_attachment_reads",
+      "breakpoints": true
     }
   ]
 }

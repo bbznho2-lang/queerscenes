@@ -32,6 +32,7 @@ import PartnershipRequestsAdmin from "@/components/PartnershipRequestsAdmin";
 import AdminSignIn from "@/components/AdminSignIn";
 import { SP_TIMEZONE, spDayKey, formatSpDateTime, formatSpDate } from "@/lib/sp-time";
 import { getCancellationReasonLabels } from "@/lib/cancellation-survey";
+import { revokeSupporterByEmail } from "@/lib/revoke-supporter";
 
 
 interface Profile {
@@ -665,20 +666,14 @@ const Admin = () => {
     if (!emailTrimmed) { toast.error("This deletion has no email on record"); return; }
     setManaging(true);
     try {
-      const { error } = await (supabase as any)
-        .from("pending_supporters")
-        .update({ status: "canceled", premium_expires_at: new Date(Date.now() - 1000).toISOString() })
-        .ilike("email", emailTrimmed)
-        .gt("premium_expires_at", new Date().toISOString());
-      if (error) throw error;
-      await (supabase as any)
-        .from("profiles")
-        .update({ is_premium: false, premium_plan: null, premium_expires_at: null })
-        .ilike("email", emailTrimmed);
+      await revokeSupporterByEmail(emailTrimmed);
       toast.success(`Supporter access revoked for ${emailTrimmed}`);
       setManagingDeletion(null);
       fetchData(false);
     } catch (error) {
+      if (/not authorized/i.test((error as { message?: string })?.message || "")) {
+        setPinUnlocked(false);
+      }
       toast.error(error instanceof Error ? error.message : "Error revoking access");
     } finally {
       setManaging(false);
