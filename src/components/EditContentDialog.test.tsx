@@ -15,6 +15,14 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { ...mocks, rpc: (.
   return builder;
 } } }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
+vi.mock("@/components/TitleMetadataEditor", async () => {
+  const React = await import("react");
+  return { default: React.forwardRef((props: any, ref) => {
+    React.useEffect(() => props.onReady(true), [props.onReady]);
+    React.useImperativeHandle(ref, () => ({ save: async () => {} }));
+    return null;
+  }) };
+});
 const oldUrl = "https://example.com/old-video";
 const newUrl = "https://example.com/new-video";
 const content = { id: "title-1", title: "Series test", year: 2026, tag: "Drama", type: "serie", section: "series", position: 1, is_premium: true, banner_url: null, player_url: oldUrl };

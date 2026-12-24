@@ -1,5 +1,11 @@
 # Roadmap
 
+## Intelligent title registration
+- [x] Add genres, people and many-to-many title relations with PIN-protected writes and preservation by default.
+- [x] Implement own-key Gemini Flash genre suggestions and Wikidata/Commons/TVmaze searches; configure GEMINI_API_KEY and deploy all three protected functions.
+- [x] Add reviewable genres/cast to the title editor and protected old-title batch review page, ten-item batches, progress, explicit confirmation and summary. Preserve old cast and synopsis.
+- [x] Build OK; 198 regression tests and 3 source tests pass. Browser verifies desktop/mobile review and mock saves; deployed functions reject unauthenticated callers. Real administrator saves, private uploads and Gemini-key classification were not exercised. Public actor-photo buckets are blocked by workspace policy, so uploads stay private and use authenticated downloads; TVmaze photos without per-image licensing use silhouettes/manual upload.
+
 ## Two selected access revocation security alerts
 - [x] Replace both manual email-revocation paths with a PIN-verified atomic operation, preserving Stripe's separate subscription scope.
 - [x] Require a valid PIN for administrative private-attachment reads; preserve recipient access and denial-driven cache cleanup.

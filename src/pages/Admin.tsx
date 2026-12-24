@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Users, BarChart3, Crown, Mail, Eye, Calendar, CreditCard, Trash2, ChevronLeft, ChevronRight, MessageCircle, MousePointerClick, Send, X, Search, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import SiteNoteAdmin from "@/components/SiteNoteAdmin";
 import PaywallCustomizationsAdmin from "@/components/PaywallCustomizationsAdmin";
 import SocialLinksAdmin from "@/components/SocialLinksAdmin";
 import TitleRequestsAdmin from "@/components/TitleRequestsAdmin";
+import OldTitlesAdmin from "@/pages/OldTitlesAdmin";
 import CanceledSubscriptionsSection from "@/components/CanceledSubscriptionsSection";
 import ReferralsSection from "@/components/ReferralsSection";
 import { fetchTopContentRanking } from "@/lib/top-content";
@@ -100,6 +101,7 @@ const AdminStatsCards = ({ totalUsers, premiumUsers, totalClicks }: { totalUsers
 const Admin = () => {
   const { user, isAdmin, loading, signIn, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [pinUnlocked, setPinUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
@@ -800,6 +802,10 @@ const Admin = () => {
     );
   }
 
+  if (searchParams.get("view") === "old-titles") {
+    return <OldTitlesAdmin />;
+  }
+
   if (loadingData) {
     return <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="animate-pulse text-muted-foreground">Loading dashboard...</div>
@@ -880,6 +886,7 @@ const Admin = () => {
           <h1 className="text-lg font-bold neon-text-purple" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             Admin Panel
           </h1>
+          <Button variant="outline" size="sm" className="ml-auto" asChild><Link to="/admin?view=old-titles">Atualizar títulos antigos</Link></Button>
         </div>
       </header>
 

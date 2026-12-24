@@ -595,6 +595,22 @@ export type Database = {
         }
         Relationships: []
       }
+      genres: {
+        Row: {
+          id: string
+          nome_pt: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          nome_pt: string
+        }
+        Update: {
+          id?: string
+          nome_pt?: string
+        }
+        Relationships: []
+      }
       partnership_requests: {
         Row: {
           created_at: string
@@ -714,6 +730,43 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      people: {
+        Row: {
+          foto_autor: string | null
+          foto_fonte: string | null
+          foto_licenca: string | null
+          foto_url: string | null
+          id: string
+          nome: string
+          nome_normalizado: string | null
+          tvmaze_id: number | null
+          wikidata_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          foto_autor?: string | null
+          foto_fonte?: string | null
+          foto_licenca?: string | null
+          foto_url?: string | null
+          id?: string
+          nome: string
+          nome_normalizado?: never
+          tvmaze_id?: number | null
+          wikidata_id?: string | null
+        }
+        Update: {
+          foto_autor?: string | null
+          foto_fonte?: string | null
+          foto_licenca?: string | null
+          foto_url?: string | null
+          id?: string
+          nome?: string
+          nome_normalizado?: never
+          tvmaze_id?: number | null
+          wikidata_id?: string | null
         }
         Relationships: []
       }
@@ -1013,6 +1066,77 @@ export type Database = {
         }
         Relationships: []
       }
+      title_cast: {
+        Row: {
+          ordem: number
+          person_id: string
+          personagem: string | null
+          title_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ordem?: number
+          person_id: string
+          personagem?: string | null
+          title_id: string
+        }
+        Update: {
+          ordem?: number
+          person_id?: string
+          personagem?: string | null
+          title_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "title_cast_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "title_cast_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "contents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      title_genres: {
+        Row: {
+          genre_id: string
+          principal: boolean
+          title_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          genre_id: string
+          principal?: boolean
+          title_id: string
+        }
+        Update: {
+          genre_id?: string
+          principal?: boolean
+          title_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "title_genres_genre_id_fkey"
+            columns: ["genre_id"]
+            isOneToOne: false
+            referencedRelation: "genres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "title_genres_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "contents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       title_requests: {
         Row: {
           admin_hidden: boolean
@@ -1220,6 +1344,16 @@ export type Database = {
       admin_pin_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
       admin_revoke_supporter_by_email: {
         Args: { _email: string }
+        Returns: Json
+      }
+      admin_save_title_metadata: {
+        Args: {
+          _cast?: Json
+          _genres?: Json
+          _replace?: boolean
+          _synopsis?: string
+          _title_id: string
+        }
         Returns: Json
       }
       admin_send_direct_message: {

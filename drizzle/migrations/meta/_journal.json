@@ -246,6 +246,27 @@
       "when": 1797823632505,
       "tag": "0034_secure_supporter_revocation_and_private_attachment_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798145929316,
+      "tag": "0035_add_reviewed_genres_and_cast",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798146047084,
+      "tag": "0036_protect_manual_actor_photo_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798146244674,
+      "tag": "0037_reuse_reviewed_actor_identities",
+      "breakpoints": true
     }
   ]
 }

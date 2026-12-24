@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loadAdminEpisodes } from "@/lib/admin-episodes";
 import { Plus, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
+import TitleMetadataEditor, { type MetadataEditorHandle } from "@/components/TitleMetadataEditor";
 
 interface ContentItem {
   id: string;
@@ -75,6 +76,9 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
   const [saving, setSaving] = useState(false);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [metadataReady, setMetadataReady] = useState(false);
+  const metadataEditor = useRef<MetadataEditorHandle>(null);
+  const persistedContentId = useRef<string | undefined>(content?.id);
   const loadedEpisodes = useRef(new Map<string, string>());
   const currentContent = useRef(content);
   currentContent.current = content;
@@ -85,6 +89,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
     const content = currentContent.current;
     let cancelled = false;
     loadedEpisodes.current.clear();
+    persistedContentId.current = content?.id;
     setLoadError(false);
     setBannerFile(null);
     setEpisodes([]);
@@ -163,7 +168,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
   };
 
   const handleSave = async () => {
-    if (loadingLinks || loadError || saving) return;
+    if (loadingLinks || loadError || saving || !metadataReady) return;
     setSaving(true);
     try {
       let bannerUrl = content?.banner_url || null;
@@ -207,16 +212,18 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
       };
 
 
-      let contentId = content?.id;
+      let contentId = persistedContentId.current;
 
-      if (content) {
-        const { error } = await supabase.from("contents").update(payload as any).eq("id", content.id).select("id").single();
+      if (contentId) {
+        const { error } = await supabase.from("contents").update(payload as any).eq("id", contentId).select("id").single();
         if (error) throw error;
       } else {
         const { data, error } = await supabase.from("contents").insert(payload as any).select('id').single();
         if (error) throw error;
         contentId = data.id;
+        persistedContentId.current = contentId;
       }
+      if (contentId) await metadataEditor.current?.save(contentId);
 
 
       if (contentId && (type === "serie" || type === "novela" || type === "anime" || type === "animation" || type === "reality")) {
@@ -397,6 +404,8 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
               className="w-full mt-1 rounded-md bg-muted border border-border px-3 py-2 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[80px] resize-y"
             />
           </div>
+
+          <TitleMetadataEditor key={`${content?.id || "new"}-${open}`} ref={metadataEditor} titleId={content?.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} />
 
           {(type === "filme") && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/20">
@@ -588,7 +597,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
             </div>
           )}
 
-          <Button onClick={handleSave} disabled={saving || loadingLinks || loadError} className="w-full bg-primary text-primary-foreground rounded-full glow-purple gap-2">
+          <Button onClick={handleSave} disabled={saving || loadingLinks || loadError || !metadataReady} className="w-full bg-primary text-primary-foreground rounded-full glow-purple gap-2">
             <Save className="w-4 h-4" />
             {saving ? "Saving..." : loadingLinks ? "Loading..." : "Save"}
           </Button>
