@@ -9,8 +9,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import EditContentDialog from "@/components/EditContentDialog";
-import EditDetailsDialog, { parseCast } from "@/components/EditDetailsDialog";
+import { parseCast } from "@/components/EditDetailsDialog";
 import CommentsSection from "@/components/CommentsSection";
+import CastDetails from "@/components/CastDetails";
 import { getFunnelVisitorId, trackSupporterEvent, type SupporterEventType } from "@/lib/supporter-tracking";
 import { getEmailRedirectUrl } from "@/lib/auth-urls";
 import { saveWatchProgress } from "@/lib/watch-progress";
@@ -60,7 +61,6 @@ const Player = () => {
   const [currentEp, setCurrentEp] = useState<Episode | null>(null);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [editOpen, setEditOpen] = useState(false);
-  const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [premiumBlocked, setPremiumBlocked] = useState(false);
   const [userIsPremium, setUserIsPremium] = useState(false);
   const [accessResolved, setAccessResolved] = useState(false);
@@ -1198,7 +1198,6 @@ const Player = () => {
 
             {/* Details */}
             {active === "details" && (() => {
-              const castList = parseCast((content as any)?.cast_members);
               return (
                 <div className="mt-5 space-y-4">
                   <div className="flex flex-wrap gap-2">
@@ -1212,37 +1211,11 @@ const Player = () => {
                     <p className="text-sm text-muted-foreground">No description yet.</p>
                   )}
 
-                  {castList.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-sm font-bold text-foreground">Cast</p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                        {castList.map((m, i) => (
-                          <div key={`${m.name}-${i}`} className="flex items-center gap-2.5 rounded-xl bg-card border border-border p-2.5">
-                            {m.photo_url ? (
-                              <img
-                                src={m.photo_url}
-                                alt={m.name}
-                                loading="lazy"
-                                className="w-10 h-10 rounded-full object-cover border border-border flex-shrink-0"
-                              />
-                            ) : (
-                              <span className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-bold text-muted-foreground">
-                                {m.name.charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-foreground line-clamp-1">{m.name}</p>
-                              {m.role && <p className="text-[10px] text-muted-foreground line-clamp-1">{m.role}</p>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <CastDetails titleId={content.id} legacyCast={(content as any)?.cast_members} />
 
                   {isAdmin && (
                     <button
-                      onClick={() => setEditDetailsOpen(true)}
+                      onClick={() => setEditOpen(true)}
                       className="text-xs text-primary font-semibold inline-flex items-center gap-1.5"
                     >
                       <Pencil className="w-3.5 h-3.5" /> Edit details
@@ -1263,7 +1236,6 @@ const Player = () => {
         void fetchContent();
         setLinksRevision(revision => revision + 1);
       }} />}
-      {content && <EditDetailsDialog open={editDetailsOpen} onOpenChange={setEditDetailsOpen} content={content as any} onSaved={fetchContent} />}
 
       <Dialog
         open={telegramPopupOpen}

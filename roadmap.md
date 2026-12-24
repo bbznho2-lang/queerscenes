@@ -1,5 +1,9 @@
 # Roadmap
 
+## Actor photos in Details
+- [x] Connect the player Details cast to reviewed people/title relations, retaining legacy fallback and private-upload restrictions.
+- [x] Forty-one focused tests passed; desktop/mobile Details shows the real public Tip Toe cast and loads actual Wikimedia portraits, with simulated membership and no catalog writes. Reload and missing-photo silhouettes checked. Details editing uses the existing reviewed title editor, avoiding the obsolete separate cast source.
+
 ## Selected catalog, announcement and creation-date security issues
 - [x] Restrict public title, featured-title/episode and paywall reads for retired sections; preserve administrative history.
 - [x] Require role and PIN for all announcement writes and reject false-success saves.
