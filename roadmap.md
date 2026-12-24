@@ -1,5 +1,10 @@
 # Roadmap
 
+## Update titles directly from Browse
+- [x] Start similarity searches for the clicked title in its pencil editor, show matches first and preserve explicit review/save.
+- [x] Remove the old-title shortcut from the dashboard without deleting the batch page or existing data.
+- [x] Build OK; 48 focused tests passed for automatic lookup, preservation and no-result/error fallback. Browser verifies the Browse pencil, reviewed suggestions, explicit save and reopening on desktop/mobile with simulated administrator and provider responses. No real catalog data was changed or live provider search exercised.
+
 ## Intelligent title registration
 - [x] Add genres, people and many-to-many title relations with PIN-protected writes and preservation by default.
 - [x] Implement own-key Gemini Flash genre suggestions and Wikidata/Commons/TVmaze searches; configure GEMINI_API_KEY and deploy all three protected functions.

@@ -886,7 +886,6 @@ const Admin = () => {
           <h1 className="text-lg font-bold neon-text-purple" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             Admin Panel
           </h1>
-          <Button variant="outline" size="sm" className="ml-auto" asChild><Link to="/admin?view=old-titles">Atualizar títulos antigos</Link></Button>
         </div>
       </header>
 

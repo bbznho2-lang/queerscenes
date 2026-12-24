@@ -122,6 +122,7 @@ const ContentCard = ({
           )}
           <button
             onClick={(e) => { e.stopPropagation(); onEdit(); }}
+            aria-label={`Edit ${item.title}`}
             className="w-8 h-8 rounded-full bg-card/90 flex items-center justify-center hover:bg-primary/20 transition-colors shadow-md"
           >
             <Pencil className="w-3.5 h-3.5 text-primary" />
@@ -837,7 +838,7 @@ const Browse = () => {
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
       <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} />
       
-      <EditContentDialog open={editOpen} onOpenChange={setEditOpen} content={editingContent} onSaved={fetchContents} defaults={newDefaults} />
+      <EditContentDialog open={editOpen} onOpenChange={setEditOpen} content={editingContent} onSaved={fetchContents} defaults={newDefaults} searchOnOpen />
       <AddExistingContentDialog open={addExistingOpen} onOpenChange={setAddExistingOpen} targetSection="exclusivos" onSaved={fetchContents} />
 
     </div>

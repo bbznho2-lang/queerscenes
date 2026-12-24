@@ -45,6 +45,7 @@ interface Props {
   content: ContentItem | null;
   onSaved: () => void;
   defaults?: { section: string; type: string };
+  searchOnOpen?: boolean;
 }
 
 const toUiSection = (dbSection?: string) => {
@@ -58,7 +59,7 @@ const toDbSection = (uiSection: string) => {
 };
 
 
-const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: Props) => {
+const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, searchOnOpen = false }: Props) => {
   const [title, setTitle] = useState("");
   const [year, setYear] = useState(2025);
   const [tag, setTag] = useState("Drama");
@@ -338,6 +339,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
         </DialogHeader>
 
         <div className="space-y-4">
+          {open && searchOnOpen && content && <TitleMetadataEditor key={`${content.id}-${open}`} ref={metadataEditor} titleId={content.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} searchOnOpen={{nome:content.title,serie:content.type!=="filme"}} />}
           <div>
             <label className="text-sm text-muted-foreground">Title</label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-muted border-border" />
@@ -405,7 +407,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: P
             />
           </div>
 
-          <TitleMetadataEditor key={`${content?.id || "new"}-${open}`} ref={metadataEditor} titleId={content?.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} />
+          {open && !(searchOnOpen && content) && <TitleMetadataEditor key={`${content?.id || "new"}-${open}`} ref={metadataEditor} titleId={content?.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} />}
 
           {(type === "filme") && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/20">
