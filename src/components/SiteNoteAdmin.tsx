@@ -52,7 +52,9 @@ const SiteNoteAdmin = () => {
         const { error } = await (supabase as any)
           .from("site_notes")
           .update({ title, body, color, is_active: isActive })
-          .eq("id", id);
+          .eq("id", id)
+          .select("id")
+          .single();
         if (error) throw error;
       } else {
         const { data, error } = await (supabase as any)

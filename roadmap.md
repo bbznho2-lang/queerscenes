@@ -1,5 +1,11 @@
 # Roadmap
 
+## Selected catalog, announcement and creation-date security issues
+- [x] Restrict public title, featured-title/episode and paywall reads for retired sections; preserve administrative history.
+- [x] Require role and PIN for all announcement writes and reject false-success saves.
+- [x] Stamp new comment, wishlist, partnership and profile dates on the server; retain original profile dates on edits without backfilling history.
+- [x] Twenty-four focused PostgreSQL/UI/catalog tests passed. Deployed policies and four triggers verified; browser confirms denied/authorized announcement saves with simulated responses. Six grouped selected issues marked fixed; no historical records or real accounts changed.
+
 ## Update titles directly from Browse
 - [x] Start similarity searches for the clicked title in its pencil editor, show matches first and preserve explicit review/save.
 - [x] Remove the old-title shortcut from the dashboard without deleting the batch page or existing data.

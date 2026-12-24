@@ -267,6 +267,13 @@
       "when": 1798146244674,
       "tag": "0037_reuse_reviewed_actor_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798150116777,
+      "tag": "0038_protect_retired_catalog_announcements_and_submission_dates",
+      "breakpoints": true
     }
   ]
 }
