@@ -6,9 +6,10 @@ export type GenreDraft = {genre_id:string;principal:boolean};
 export type Suggestion = {genres:string[];principal:string;encontrado:boolean};
 export type OldTitle = {id:string;title:string;year:number;type:string;synopsis:string|null;banner_url:string|null;cast_members:unknown;title_genres:GenreDraft[];title_cast:{person_id:string}[]};
 export type ReviewRow = {title:OldTitle;status:'pendente'|'encontrado'|'revisar'|'sem resultado';suggestion?:Suggestion;selected:boolean;error?:string;updated?:boolean};
+export class IntelligenceAccessError extends Error {}
 export async function callIntelligence<T>(name:string,body:unknown):Promise<T> {
   const {data,error}=await supabase.functions.invoke(name,{body});
-  if(error){ let message='Não foi possível consultar a fonte. O cadastro manual continua disponível.'; try{const response=await (error as any).context?.json();if(response?.error)message=response.error;}catch{} throw new Error(message); }
+  if(error){ let message='Não foi possível consultar a fonte. O cadastro manual continua disponível.'; const context=(error as any).context; try{const response=await context?.json();if(response?.error)message=response.error;}catch{} if(context?.status===401||context?.status===403)throw new IntelligenceAccessError('Confirme seu PIN de administrador para pesquisar. Se sua sessão terminou, entre novamente com sua conta administradora.');throw new Error(message); }
   if(data?.error)throw new Error(data.error);
   return data as T;
 }

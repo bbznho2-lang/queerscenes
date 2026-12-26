@@ -1,5 +1,10 @@
 # Roadmap
 
+## Research administrator recognition
+- [x] Keep account and session-specific PIN protection; offer PIN confirmation directly in the title editor for denied research requests and resume title/actor/genre searches without saving drafts.
+- [x] Apply the same recovery to the retained old-title batch search; preserve completed batches and explicit saving.
+- [x] Focused access/search/PIN tests pass and Browse verifies denied/correct/incorrect PIN recovery with simulated responses, preserving unsaved genre and actor edits. No owner's private PIN used, real catalog writes or live authenticated provider searches exercised.
+
 ## Actor photos in Details
 - [x] Connect the player Details cast to reviewed people/title relations, retaining legacy fallback and private-upload restrictions.
 - [x] Forty-one focused tests passed; desktop/mobile Details shows the real public Tip Toe cast and loads actual Wikimedia portraits, with simulated membership and no catalog writes. Reload and missing-photo silhouettes checked. Details editing uses the existing reviewed title editor, avoiding the obsolete separate cast source.

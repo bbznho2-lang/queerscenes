@@ -6,7 +6,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { UserRound, Search, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { callIntelligence,genresForSuggestion,loadGenres,loadTitleMetadata,parseCastLines,saveTitleMetadata,shouldReplaceExisting,type GenreDraft,type PersonDraft,type Suggestion } from '@/lib/title-metadata';
+import ResearchPinConfirmation from './ResearchPinConfirmation';
+import { IntelligenceAccessError,callIntelligence,genresForSuggestion,loadGenres,loadTitleMetadata,parseCastLines,saveTitleMetadata,shouldReplaceExisting,type GenreDraft,type PersonDraft,type Suggestion } from '@/lib/title-metadata';
 export type MetadataEditorHandle={save:(id:string)=>Promise<void>};
 type Props={titleId?:string;title:string;year:number;type:string;synopsis:string;onSynopsis:(s:string)=>void;onReady:(ready:boolean)=>void;searchOnOpen?:{nome:string;serie:boolean}};
 const TitleMetadataEditor=forwardRef<MetadataEditorHandle,Props>(({titleId,title,type,synopsis,onSynopsis,onReady,searchOnOpen},ref)=>{
@@ -18,13 +19,17 @@ const TitleMetadataEditor=forwardRef<MetadataEditorHandle,Props>(({titleId,title
  const [busy,setBusy]=useState('');const [replace,setReplace]=useState(false);const [genresDirty,setGenresDirty]=useState(false);const [castDirty,setCastDirty]=useState(false);
  const [candidates,setCandidates]=useState<{index:number;people:PersonDraft[]}|null>(null);const [titleOptions,setTitleOptions]=useState<any[]>([]);const [titleData,setTitleData]=useState<any>(null);const initialized=useRef('');
  const [searched,setSearched]=useState(false);
+ const [accessRequired,setAccessRequired]=useState(false);
+ const retryAction=useRef<{label:string;run:()=>Promise<void>}|null>(null);
+ useEffect(()=>{if(automaticSearch.error instanceof IntelligenceAccessError)setAccessRequired(true);},[automaticSearch.error]);
  useEffect(()=>{if(automaticSearch.data){setTitleOptions(automaticSearch.data.candidatos);setSearched(true);}},[automaticSearch.data]);
  const available=genresQuery.data||[]; const series=type!=='filme';
  useEffect(()=>{if(meta.data && !meta.isFetching && initialized.current!==titleId){setGenres(meta.data.genres);setCast(meta.data.cast);initialized.current=titleId!;}},[meta.data,meta.isFetching,titleId]);
  const ready=!genresQuery.isPending&&!genresQuery.isError&&(!titleId||(!meta.isPending&&!meta.isFetching&&!meta.isError))&&!busy&&!automaticSearch.isFetching;
  useEffect(()=>{onReady(ready);},[ready,onReady]);
  useImperativeHandle(ref,()=>({save:async id=>{if(!ready)throw new Error('Aguarde o carregamento dos gêneros e elenco.');if(genresDirty||castDirty){await saveTitleMetadata(id,genresDirty?genres:null,castDirty?cast:null,true);await queryClient.invalidateQueries({queryKey:['title-metadata',id]});}}}),[ready,genresDirty,castDirty,genres,cast,queryClient]);
- async function work(label:string,fn:()=>Promise<void>){setBusy(label);try{await fn();}catch(e){toast.error((e as Error).message);}finally{setBusy('');}}
+ async function work(label:string,fn:()=>Promise<void>){setBusy(label);try{await fn();}catch(e){if(e instanceof IntelligenceAccessError){retryAction.current={label,run:fn};setAccessRequired(true);}else toast.error((e as Error).message);}finally{setBusy('');}}
+ async function resumeResearch(){setAccessRequired(false);await queryClient.invalidateQueries({queryKey:['title-metadata',titleId]});const action=retryAction.current;retryAction.current=null;if(action)await work(action.label,action.run);else if(searchOnOpen)await automaticSearch.refetch();}
  function updateCast(index:number,value:Partial<PersonDraft>){setCast(items=>items.map((p,i)=>i===index?{...p,...value}:p));setCastDirty(true);}
  const useSuggestedGenres=(s:Suggestion)=>{if(!shouldReplaceExisting(genres.length,replace)){toast.info('Gêneros existentes preservados. Marque “Substituir dados existentes” para trocar.');return;}setGenres(genresForSuggestion(s,available));setGenresDirty(true);};
  async function uploadPhoto(index:number,file?:File){if(!file)return;await work('Enviando foto',async()=>{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw new Error('Use JPG, PNG ou WebP de até 5 MB.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${crypto.randomUUID()}.${ext}`;const {error}=await supabase.storage.from('actor-photos').upload(path,file);if(error)throw error;updateCast(index,{foto_url:null,substituir_foto:true,foto_autor:null,foto_licenca:null,foto_fonte:`upload:actor-photos/${path}`});});}
@@ -32,7 +37,8 @@ const TitleMetadataEditor=forwardRef<MetadataEditorHandle,Props>(({titleId,title
   <div><h3 className="font-semibold flex gap-2 items-center"><Sparkles className="w-4 h-4 text-primary"/>Cadastro inteligente</h3><p className="text-xs text-muted-foreground mt-1">Sugestões gratuitas para revisar antes de salvar. Wikidata · TVmaze · Gemini com sua chave.</p></div>
   {searchOnOpen&&<p className="text-sm">Atualizando: <strong>{searchOnOpen.nome}</strong>. Escolha uma correspondência, revise e salve; nada é alterado automaticamente.</p>}
   {automaticSearch.isFetching&&<p role="status" className="text-xs text-primary">Buscando títulos semelhantes…</p>}
-  {automaticSearch.isError&&<p role="alert" className="text-sm text-destructive">{automaticSearch.error.message} Use “Buscar dados do título” para tentar novamente.</p>}
+  {automaticSearch.isError&&!(automaticSearch.error instanceof IntelligenceAccessError)&&<p role="alert" className="text-sm text-destructive">{automaticSearch.error.message} Use “Buscar dados do título” para tentar novamente.</p>}
+  {accessRequired&&<ResearchPinConfirmation onVerified={resumeResearch}/>}
   {(genresQuery.isError||meta.isError)&&<div role="alert" className="text-sm text-destructive">Não foi possível carregar os metadados. <Button variant="outline" size="sm" onClick={()=>{void genresQuery.refetch();void meta.refetch();}}>Tentar novamente</Button></div>}
   <label className="flex gap-2 items-center text-xs"><Checkbox checked={replace} onCheckedChange={v=>setReplace(v===true)}/>Substituir dados existentes nas sugestões</label>
   <div className="flex gap-2 flex-wrap">

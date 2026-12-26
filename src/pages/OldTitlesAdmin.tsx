@@ -8,13 +8,15 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Card,CardContent } from '@/components/ui/card';
 import EditContentDialog from '@/components/EditContentDialog';
+import ResearchPinConfirmation from '@/components/ResearchPinConfirmation';
 import { toast } from 'sonner';
-import { callIntelligence,genresForSuggestion,loadGenres,loadOldTitles,reviewStatus,reviewSummary,runGenreBatches,saveTitleMetadata,type ReviewRow,type Suggestion } from '@/lib/title-metadata';
+import { IntelligenceAccessError,callIntelligence,genresForSuggestion,loadGenres,loadOldTitles,reviewStatus,reviewSummary,runGenreBatches,saveTitleMetadata,type ReviewRow,type Suggestion } from '@/lib/title-metadata';
 export default function OldTitlesAdmin(){
  const [params,setParams]=useSearchParams();const queryClient=useQueryClient();
  const titlesQuery=useQuery({queryKey:['old-titles-metadata'],queryFn:loadOldTitles});const genresQuery=useQuery({queryKey:['metadata-genres'],queryFn:loadGenres});
  const [rows,setRows]=useState<ReviewRow[]>([]);const [busy,setBusy]=useState(false);const [progress,setProgress]=useState({done:0,total:0});const [replace,setReplace]=useState(false);const [editing,setEditing]=useState<any>(null);const [summaryVisible,setSummaryVisible]=useState(false);
  const stopped=useRef(false);const alive=useRef(true);
+ const [accessRequired,setAccessRequired]=useState(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;stopped.current=true;};},[]);
  useEffect(()=>{if(titlesQuery.data)setRows(old=>titlesQuery.data.map(title=>{const previous=old.find(r=>r.title.id===title.id);return previous?{...previous,title}:{title,status:'pendente',selected:false};}));},[titlesQuery.data]);
  function change(id:string,patch:Partial<ReviewRow>){setRows(old=>old.map(r=>r.title.id===id?{...r,...patch}:r));}
@@ -23,7 +25,7 @@ export default function OldTitlesAdmin(){
  async function suggest(){
   const pending=rows.filter(r=>r.status==='pendente'||r.status==='sem resultado');if(!pending.length)return;
   stopped.current=false;setBusy(true);setSummaryVisible(false);setProgress({done:0,total:pending.length});
-  try{await runGenreBatches(pending,async batch=>{const response=await callIntelligence<{resultados:(Suggestion&{id:string})[]}>('classificar-generos',{titulos:batch.map(r=>({id:r.title.id,titulo:r.title.title,sinopse:r.title.synopsis||''}))});if(!alive.current)return;for(const r of batch){const suggestion=response.resultados.find(s=>s.id===r.title.id);if(!suggestion)throw new Error('Lote incompleto; os títulos não foram gravados.');change(r.title.id,{suggestion,status:reviewStatus(suggestion),selected:false,error:undefined});}},done=>{if(alive.current)setProgress(p=>({...p,done}));},()=>stopped.current||!alive.current);}catch(e){toast.error((e as Error).message);}finally{if(alive.current){setBusy(false);setSummaryVisible(true);}}
+  try{await runGenreBatches(pending,async batch=>{const response=await callIntelligence<{resultados:(Suggestion&{id:string})[]}>('classificar-generos',{titulos:batch.map(r=>({id:r.title.id,titulo:r.title.title,sinopse:r.title.synopsis||''}))});if(!alive.current)return;for(const r of batch){const suggestion=response.resultados.find(s=>s.id===r.title.id);if(!suggestion)throw new Error('Lote incompleto; os títulos não foram gravados.');change(r.title.id,{suggestion,status:reviewStatus(suggestion),selected:false,error:undefined});}},done=>{if(alive.current)setProgress(p=>({...p,done}));},()=>stopped.current||!alive.current);}catch(e){if(e instanceof IntelligenceAccessError)setAccessRequired(true);else toast.error((e as Error).message);}finally{if(alive.current){setBusy(false);setSummaryVisible(true);}}
  }
  async function apply(){
   const selected=rows.filter(r=>r.selected&&r.suggestion?.encontrado&&!r.updated);if(!selected.length)return;
@@ -33,6 +35,7 @@ export default function OldTitlesAdmin(){
  const summary=reviewSummary(rows);
  return <main className="min-h-screen bg-background text-foreground pb-12"><header className="border-b border-border bg-background/80 backdrop-blur-xl"><div className="max-w-6xl mx-auto px-4 py-5 flex gap-3 items-center"><Button variant="ghost" size="icon" asChild><Link to="/admin" aria-label="Voltar ao painel"><ArrowLeft className="w-5 h-5"/></Link></Button><div><h1 className="text-xl font-bold neon-text-purple">Atualizar títulos antigos</h1><p className="text-xs text-muted-foreground mt-1">Títulos sem gêneros ou sem elenco. Nada é gravado até sua confirmação.</p></div></div></header>
  <div className="max-w-6xl mx-auto px-4 pt-6 space-y-5">
+ {accessRequired&&<ResearchPinConfirmation onVerified={async()=>{setAccessRequired(false);await suggest();}}/>}
  {(titlesQuery.isPending||genresQuery.isPending)&&<p role="status">Carregando títulos…</p>}
  {(titlesQuery.isError||genresQuery.isError)&&<div role="alert" className="rounded-xl border border-destructive/40 p-4">Não foi possível carregar a lista. Seus títulos não foram alterados. <Button variant="outline" onClick={()=>{void titlesQuery.refetch();void genresQuery.refetch();}}>Tentar novamente</Button></div>}
  <Card className="border-primary/25 bg-primary/5"><CardContent className="pt-5 space-y-4"><div className="flex flex-wrap gap-2"><Button disabled={busy||!rows.some(r=>r.status==='pendente'||r.status==='sem resultado')||genresQuery.isPending||genresQuery.isError} onClick={suggest}><Sparkles className="w-4 h-4 mr-2"/>Sugerir gêneros em lote</Button><Button variant="outline" disabled={busy||!rows.some(r=>r.status==='encontrado'&&!r.updated)} onClick={()=>setRows(old=>old.map(r=>({...r,selected:r.status==='encontrado'&&!r.updated&&!!r.suggestion?.encontrado})))}><CheckCheck className="w-4 h-4 mr-2"/>Marcar todos os encontrados</Button><Button variant="outline" disabled={busy||!rows.some(r=>r.selected)||genresQuery.isError} onClick={apply}>Aplicar selecionados</Button>{busy&&<Button variant="ghost" onClick={()=>{stopped.current=true;}}>Parar após o lote atual</Button>}</div>
