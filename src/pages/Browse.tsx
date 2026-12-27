@@ -19,7 +19,7 @@ import ContinueWatchingSection from "@/components/ContinueWatchingSection";
 import CatalogSearchResults from "@/components/CatalogSearchResults";
 import { slugify } from "@/lib/slug";
 import { filterAnimationCategory, getAvailableAnimationFilters, type AnimationCategoryFilter } from "@/lib/animation-category";
-import { isRetiredCatalogSection } from "@/lib/catalog-sections";
+import { isPublicCatalogContent } from "@/lib/catalog-sections";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { buildUniqueTopContent, fetchTopContentRanking, getUniqueItemsByTitle } from "@/lib/top-content";
@@ -242,8 +242,8 @@ const Browse = () => {
     fetchWatchlist();
   }, [user]);
 
-  // Filter out archived content for non-admin users
-  const visibleContents = contents.filter((c) => !isRetiredCatalogSection(c.section) && (isAdmin || !c.is_archived));
+  // The browsing catalog stays public-facing even for administrators.
+  const visibleContents = contents.filter(isPublicCatalogContent);
 
   const series = visibleContents.filter((c) => c.section === "series");
   const filmes = visibleContents.filter((c) => c.section === "filmes");
