@@ -16,6 +16,7 @@ import AutoScrollRow from "@/components/AutoScrollRow";
 import SiteNoteBanner from "@/components/SiteNoteBanner";
 import RecentUpdatesSection from "@/components/RecentUpdatesSection";
 import ContinueWatchingSection from "@/components/ContinueWatchingSection";
+import CatalogSearchResults from "@/components/CatalogSearchResults";
 import { slugify } from "@/lib/slug";
 import { filterAnimationCategory, getAvailableAnimationFilters, type AnimationCategoryFilter } from "@/lib/animation-category";
 import { isRetiredCatalogSection } from "@/lib/catalog-sections";
@@ -247,7 +248,6 @@ const Browse = () => {
   const series = visibleContents.filter((c) => c.section === "series");
   const filmes = visibleContents.filter((c) => c.section === "filmes");
   const novelas = visibleContents.filter((c) => c.section === "novelas");
-  const realities = visibleContents.filter((c) => c.section === "realities");
   const animationAnime = visibleContents.filter((c) => c.section === "animation-anime");
   const availableAnimationFilters = getAvailableAnimationFilters(animationAnime);
   const requestedAnimationFilter = searchParams.get("animation") as AnimationCategoryFilter | null;
@@ -400,7 +400,6 @@ const Browse = () => {
     { label: "Series", icon: "📺", action: () => { setMenuOpen(false); document.getElementById("séries")?.scrollIntoView({ behavior: "smooth" }); } },
     { label: "Movies", icon: "🎬", action: () => { setMenuOpen(false); document.getElementById("filmes")?.scrollIntoView({ behavior: "smooth" }); } },
     { label: "Soap Operas", icon: "💕", action: () => { setMenuOpen(false); document.getElementById("novelas")?.scrollIntoView({ behavior: "smooth" }); } },
-    { label: "Reality Shows", icon: "🎤", action: () => { setMenuOpen(false); document.getElementById("realities")?.scrollIntoView({ behavior: "smooth" }); } },
     { label: "Animation & Anime", icon: "🌸", action: () => { setMenuOpen(false); document.getElementById("animation-anime")?.scrollIntoView({ behavior: "smooth" }); } },
 
     
@@ -419,7 +418,7 @@ const Browse = () => {
       {/* HEADER */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="max-w-7xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between">
-          <button onClick={() => setMenuOpen(!menuOpen)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
+          <button aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen(!menuOpen)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
             {menuOpen ? <X className="w-5 h-5 text-foreground" /> : <Menu className="w-5 h-5 text-foreground" />}
           </button>
 
@@ -435,7 +434,7 @@ const Browse = () => {
               </button>
             )}
             {user && <MessagesPopover userId={user.id} isAdmin={isAdmin} />}
-            <button onClick={() => setSearchOpen(!searchOpen)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
+            <button aria-label={searchOpen ? "Close search" : "Open search"} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
               <Search className="w-5 h-5 text-foreground" />
             </button>
           </div>
@@ -446,21 +445,9 @@ const Browse = () => {
           {searchOpen && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-b border-border">
               <div className="max-w-7xl mx-auto px-4 py-3">
-                <input autoFocus type="text" placeholder="Search series, movies..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-muted/50 border border-border rounded-full px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50" />
+                <input autoFocus aria-label="Search titles" type="text" placeholder="Search series, movies..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-muted/50 border border-border rounded-full px-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50" />
                 {searchQuery.trim() && (
-                  <div className="mt-2 space-y-1 max-h-60 overflow-y-auto">
-                    {filteredContent.length > 0 ? (
-                      filteredContent.map((c) => (
-                        <button key={c.id} onClick={() => { navigate(`/player/${c.id}`); setSearchOpen(false); setSearchQuery(""); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-muted/50 flex items-center gap-3 text-sm transition-colors">
-                          <Play className="w-3 h-3 text-primary flex-shrink-0" />
-                          <span className="text-foreground">{c.title}</span>
-                          <span className="text-muted-foreground text-xs ml-auto">{c.tag}</span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="text-muted-foreground text-xs text-center py-3">No results found.</p>
-                    )}
-                  </div>
+                  <CatalogSearchResults items={filteredContent} onSelect={(id) => { navigate(`/player/${id}`); setSearchOpen(false); setSearchQuery(""); }} />
                 )}
               </div>
             </motion.div>
@@ -721,36 +708,6 @@ const Browse = () => {
         </section>
 
 
-        {/* REALITY SHOWS */}
-        <section id="realities" className="py-10 sm:py-16 px-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-center justify-between mb-6 gap-3">
-              <h2 className="text-xl sm:text-2xl font-black neon-text-blue flex items-center gap-2">
-                <span>🎤</span> Reality Shows
-              </h2>
-              <div className="flex items-center gap-2">
-                {isAdmin && (
-                  <button onClick={() => handleNew("realities", "reality")} className="w-9 h-9 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors" title="Add reality show">
-                    <Plus className="w-5 h-5 text-primary" />
-                  </button>
-                )}
-              </div>
-            </div>
-            {realities.length > 0 ? (
-              <AutoScrollRow>
-                {realities.map((r, ri) => (
-                  <div key={r.id} {...dragProps("realities", realities, ri)}>
-                    <ContentCard item={r} isAdmin={isAdmin} onEdit={() => handleEdit(r)} onDelete={() => handleDelete(r.id)} onClickTrack={() => trackClick(r.id)} isInWatchlist={watchlistIds.has(r.id)} onToggleWatchlist={() => toggleWatchlist(r.id)} userIsPremium={userIsPremium} orderIndex={isAdmin ? ri : undefined} />
-                  </div>
-                ))}
-              </AutoScrollRow>
-            ) : (
-              <p className="text-muted-foreground text-center py-8">
-                {isAdmin ? "Click + to add reality shows" : "New content coming soon!"}
-              </p>
-            )}
-          </div>
-        </section>
 
 
 

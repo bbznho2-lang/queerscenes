@@ -1,5 +1,10 @@
 # Roadmap
 
+## Catalog navigation and visual search
+- [x] Remove the Reality Shows shelf/menu without deleting saved titles or history.
+- [x] Show search results as organized banner cards, retaining existing search and navigation behavior.
+- [x] Eight focused tests pass; desktop/mobile browser checks verify real loaded banners, empty results, exact player navigation and category removal. Saved titles remain searchable; no catalog data changed.
+
 ## Research administrator recognition
 - [x] Keep account and session-specific PIN protection; offer PIN confirmation directly in the title editor for denied research requests and resume title/actor/genre searches without saving drafts.
 - [x] Apply the same recovery to the retained old-title batch search; preserve completed batches and explicit saving.
