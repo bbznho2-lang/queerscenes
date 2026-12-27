@@ -18,8 +18,14 @@ describe("retired catalog categories", () => {
     expect(isRetiredCatalogSection("bl")).toBe(true);
     expect(isRetiredCatalogSection(" BL ")).toBe(true);
   });
+  it("excludes Reality Shows from catalog and playback surfaces", () => {
+    for (const section of ["realities", " REALITIES ", "reality"]) {
+      expect(isRetiredCatalogSection(section)).toBe(true);
+      expect(isPublicCatalogContent({ section, is_archived: false })).toBe(false);
+    }
+  });
   it("preserves the remaining sections", () => {
-    for (const section of ["series", "filmes", "novelas", "realities", "animation-anime", "exclusivos"]) {
+    for (const section of ["series", "filmes", "novelas", "animation-anime", "exclusivos"]) {
       expect(isRetiredCatalogSection(section)).toBe(false);
     }
   });

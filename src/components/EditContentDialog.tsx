@@ -365,7 +365,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
                   <SelectItem value="serie">Series</SelectItem>
                   <SelectItem value="filme">Movie</SelectItem>
                   <SelectItem value="novela">Soap Opera</SelectItem>
-                  <SelectItem value="reality">Reality Show</SelectItem>
                   <SelectItem value="anime">Anime</SelectItem>
                   <SelectItem value="animation">Animation</SelectItem>
                 </SelectContent>
@@ -379,7 +378,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
                   <SelectItem value="series">Series</SelectItem>
                   <SelectItem value="filmes">Movies</SelectItem>
                   <SelectItem value="novelas">Soap Operas</SelectItem>
-                  <SelectItem value="realities">Reality Shows</SelectItem>
                   <SelectItem value="animation-anime">Animation & Anime</SelectItem>
                   <SelectItem value="exclusivos">Queer Scenes Exclusives</SelectItem>
                 </SelectContent>

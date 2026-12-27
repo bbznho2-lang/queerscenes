@@ -1,9 +1,14 @@
 # Roadmap
 
+## Retire Reality Shows completely
+- [x] Archive the five active reality titles; confirm BL/GL titles are already archived, preserving history.
+- [x] Remove public references and creation/request choices, and block retired categories on shared catalog paths.
+- [x] Live query confirms all 35 retired titles archived and zero active; browser confirms seven retired-title searches, three title links and remaining results. Full suite: 241 passed, two skipped; build OK.
+
 ## Catalog navigation and visual search
 - [x] Remove the Reality Shows shelf/menu without deleting saved titles or history.
 - [x] Show search results as organized banner cards, retaining existing search and navigation behavior.
-- [x] Eight focused tests pass; desktop/mobile browser checks verify real loaded banners, empty results, exact player navigation and category removal. Saved titles remain searchable; no catalog data changed.
+- [x] Eight focused tests pass; desktop/mobile browser checks verify real loaded banners, empty results, exact player navigation and category removal. Banner search retained; subsequent full retirement removes Reality Shows, BL and GL titles from search.
 
 ## Research administrator recognition
 - [x] Keep account and session-specific PIN protection; offer PIN confirmation directly in the title editor for denied research requests and resume title/actor/genre searches without saving drafts.

@@ -1054,7 +1054,7 @@ const Player = () => {
         const active = tabs.some((t) => t.key === detailTab) ? detailTab : tabs[0].key;
         const seasons = [...new Set(episodes.map((e) => e.season))].sort((a, b) => a - b);
         const filteredEps = episodes.filter((e) => e.season === selectedSeason);
-        const typeLabel = content.type === "serie" ? "Series" : content.type === "novela" ? "Soap Opera" : content.type === "reality" ? "Reality Show" : content.type === "anime" ? "Anime" : content.type === "animation" ? "Animation" : "Movie";
+        const typeLabel = content.type === "serie" ? "Series" : content.type === "novela" ? "Soap Opera" : content.type === "anime" ? "Anime" : content.type === "animation" ? "Animation" : "Movie";
         const isTrailerIframe = trailer.toLowerCase().startsWith("<iframe");
 
         return (

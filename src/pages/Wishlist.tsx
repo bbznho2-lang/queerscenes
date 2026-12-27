@@ -9,7 +9,6 @@ const GENRES = [
   "Series",
   "Movie",
   "Soap Opera",
-  "Reality Show",
   "Documentary",
   "Other",
 ];

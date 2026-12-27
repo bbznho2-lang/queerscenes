@@ -687,7 +687,7 @@ const Index = () => {
 
           <div className="space-y-4 text-[var(--t2)] text-base sm:text-lg leading-relaxed mb-8">
             <p>
-              We exist so people all over the world can watch titles that represent them: series, films, soap operas and reality shows. Hand-subtitled by our team and curated with love by fans who get it.
+              We exist so people all over the world can watch titles that represent them: series, films, soap operas and animation. Hand-subtitled by our team and curated with love by fans who get it.
             </p>
           </div>
 
@@ -894,7 +894,7 @@ const Index = () => {
                 </div>
 
                 <p className="relative z-10 mt-4 text-center text-sm text-[var(--t2)]">
-                  Unlock our full catalog — rare queer titles, hand-subtitled series, reality shows and premieres you won't find anywhere else. Made by fans, for fans.
+                  Unlock our full catalog — rare queer titles, hand-subtitled series, animation and premieres you won't find anywhere else. Made by fans, for fans.
                 </p>
 
 
@@ -1032,8 +1032,8 @@ const Index = () => {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={1}>
             <Accordion type="single" collapsible className="space-y-3">
               {[
-                { q: "Why subscribe to Queer Scenes?", a: (<>Queer Scenes brings together LGBTQIA+ movies, series, soap operas and reality shows that are hard to find elsewhere — including rare titles fans search for across social media. Every release is hand-subtitled by our team and curated with care. Subscribers also join our Telegram community at <a href="https://t.me/QueerScenesTv" target="_blank" rel="noopener noreferrer" className="text-[var(--brand-pink)] underline hover:opacity-80 font-semibold">t.me/QueerScenesTv</a>, where we post new title announcements, recommendations and the latest premieres.</>) },
-                { q: "Is Queer Scenes free?", a: "Queer Scenes is a paid platform. We offer exclusive content — rare queer titles, hand-subtitled series, reality shows and premieres that you won't find on any major streaming platform. Supporters get full access to our entire catalog." },
+                { q: "Why subscribe to Queer Scenes?", a: (<>Queer Scenes brings together LGBTQIA+ movies, series, soap operas and animation that are hard to find elsewhere — including rare titles fans search for across social media. Every release is hand-subtitled by our team and curated with care. Subscribers also join our Telegram community at <a href="https://t.me/QueerScenesTv" target="_blank" rel="noopener noreferrer" className="text-[var(--brand-pink)] underline hover:opacity-80 font-semibold">t.me/QueerScenesTv</a>, where we post new title announcements, recommendations and the latest premieres.</>) },
+                { q: "Is Queer Scenes free?", a: "Queer Scenes is a paid platform. We offer exclusive content — rare queer titles, hand-subtitled series, animation and premieres that you won't find on any major streaming platform. Supporters get full access to our entire catalog." },
                 { q: "Is Queer Scenes safe to subscribe to?", a: "Yes. All payments are processed securely by Stripe — one of the world's most trusted payment platforms. We never store your card details. You can manage your subscription from your profile." },
                 { q: "How do I become a Supporter?", a: "Pick a Supporter plan, complete the secure checkout, and your account will be upgraded instantly." },
                 { q: "What if I'm thinking about canceling?", a: "Please contact support first. Most issues — payment, access or content — can be fixed quickly so you don't lose your catalog or new releases. Your support is what keeps Queer Scenes growing." },
