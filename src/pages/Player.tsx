@@ -9,9 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import EditContentDialog from "@/components/EditContentDialog";
-import { parseCast } from "@/components/EditDetailsDialog";
 import CommentsSection from "@/components/CommentsSection";
-import CastDetails from "@/components/CastDetails";
 import { getFunnelVisitorId, trackSupporterEvent, type SupporterEventType } from "@/lib/supporter-tracking";
 import { getEmailRedirectUrl } from "@/lib/auth-urls";
 import { saveWatchProgress } from "@/lib/watch-progress";
@@ -128,7 +126,7 @@ const Player = () => {
     let requestedContentId = id;
     const contentPromise = supabase
       .from("contents")
-      .select("id, title, year, tag, type, banner_url, section, position, is_archived, is_premium, supporter_player_enabled, synopsis, preview_video_url, cast_members")
+      .select("id, title, year, tag, type, banner_url, section, position, is_archived, is_premium, supporter_player_enabled, synopsis, preview_video_url")
       .eq("id", id)
       .single();
     const profilePromise = user
@@ -202,7 +200,7 @@ const Player = () => {
     if (data.type === "serie" || data.type === "novela" || data.type === "anime" || data.type === "animation" || data.type === "reality") {
       const { data: duplicates } = await supabase
         .from("contents")
-        .select("id, title, year, tag, type, banner_url, section, position, is_archived, is_premium, supporter_player_enabled, synopsis, preview_video_url, cast_members")
+        .select("id, title, year, tag, type, banner_url, section, position, is_archived, is_premium, supporter_player_enabled, synopsis, preview_video_url")
         // Wildcards tolerate stray spaces around titles (e.g. "Title " vs "Title");
         // exact trimmed match is enforced by the filter below.
         .ilike("title", `%${data.title.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
@@ -746,7 +744,6 @@ const Player = () => {
                       type={content.type}
                       section={content.section}
                       hasMultipleSeasons={new Set(episodes.map((e) => e.season)).size > 1}
-                      characters={parseCast((content as any).cast_members).map((member) => member.role || "").filter(Boolean)}
                       custom={paywallCustom?.testimonials}
                       compact
                     />
@@ -1210,8 +1207,6 @@ const Player = () => {
                   ) : (
                     <p className="text-sm text-muted-foreground">No description yet.</p>
                   )}
-
-                  <CastDetails titleId={content.id} legacyCast={(content as any)?.cast_members} />
 
                   {isAdmin && (
                     <button

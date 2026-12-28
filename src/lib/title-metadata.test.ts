@@ -1,5 +1,5 @@
 import { beforeEach,describe,expect,it,vi } from 'vitest';
-import { GENRE_NAMES,legacyCastDraft,genresForSuggestion,parseCastLines,readAllMetadata,reviewStatus,reviewSummary,runGenreBatches,saveTitleMetadata,shouldReplaceExisting } from './title-metadata';
+import { GENRE_NAMES,genresForSuggestion,readAllMetadata,reviewStatus,reviewSummary,runGenreBatches,saveTitleMetadata,shouldReplaceExisting } from './title-metadata';
 import { GENRES,plainText,translatedGenres,validateGenreSuggestion } from '../../supabase/functions/_shared/title-intelligence/rules';
 import { canUseTitleIntelligence } from '../../supabase/functions/_shared/title-intelligence/authorization';
 const rpc=vi.hoisted(()=>vi.fn());
@@ -10,8 +10,6 @@ describe('reviewed title metadata rules',()=>{
  it('accepts one to four genres with a principal among them',()=>{expect(validateGenreSuggestion({genres:['Drama','Romance'],principal:'Drama'})).toEqual({genres:['Drama','Romance'],principal:'Drama'});});
  it.each([{genres:[],principal:''},{genres:['Drama','Romance','Crime','Terror','Ação'],principal:'Drama'},{genres:['Drama','Drama'],principal:'Drama'},{genres:['Inventado'],principal:'Inventado'},{genres:['Drama'],principal:'Romance'}])('rejects invalid AI output %j',value=>expect(()=>validateGenreSuggestion(value)).toThrow());
  it('maps every genre to its own many-to-many relation',()=>{expect(genresForSuggestion({encontrado:true,genres:['Drama','Romance'],principal:'Romance'},[{id:'d',nome_pt:'Drama'},{id:'r',nome_pt:'Romance'}])).toEqual([{genre_id:'d',principal:false},{genre_id:'r',principal:true}]);});
- it('preserves legacy cast names, characters and photos in the new editor',()=>expect(legacyCastDraft([{name:' Saved actor ',role:'Saved character',photo_url:'https://example.invalid/photo.jpg'},null])).toEqual([{nome:'Saved actor',personagem:'Saved character',foto_url:'https://example.invalid/photo.jpg',ordem:0}]));
- it('parses one actor per line with optional character',()=>expect(parseCastLines(' Ana | Alice\n\n Bruno ')).toEqual([{nome:'Ana',personagem:'Alice',ordem:0},{nome:'Bruno',personagem:'',ordem:1}]));
  it('preserves existing genres unless replacement is explicitly selected',()=>{expect(shouldReplaceExisting(2,false)).toBe(false);expect(shouldReplaceExisting(2,true)).toBe(true);expect(shouldReplaceExisting(0,false)).toBe(true);});
  it('never automatically confirms an AI suggestion',()=>expect(reviewStatus({encontrado:true,genres:['Drama'],principal:'Drama'})).toBe('revisar'));
  it('labels insufficient results for manual completion',()=>expect(reviewStatus({encontrado:false,genres:[],principal:''})).toBe('sem resultado'));
@@ -19,8 +17,8 @@ describe('reviewed title metadata rules',()=>{
  it('stops after the in-flight batch when requested',async()=>{let stop=false;const request=vi.fn(async()=>{stop=true;});await runGenreBatches(Array.from({length:21},(_,i)=>i),request,()=>{},()=>stop,async()=>{});expect(request).toHaveBeenCalledTimes(1);});
  it('does not advance or save after a quota error',async()=>{const request=vi.fn().mockRejectedValue(new Error('quota'));const progress=vi.fn();await expect(runGenreBatches(Array.from({length:21},(_,i)=>i),request,progress,()=>false,async()=>{})).rejects.toThrow('quota');expect(request).toHaveBeenCalledTimes(1);expect(progress).not.toHaveBeenCalled();expect(rpc).not.toHaveBeenCalled();});
  it('continues after short Data API pages using actual received count',async()=>{const pages=vi.fn().mockResolvedValueOnce({data:[1,2],error:null}).mockResolvedValueOnce({data:[3],error:null}).mockResolvedValueOnce({data:[],error:null});expect(await readAllMetadata(pages)).toEqual([1,2,3]);expect(pages.mock.calls).toEqual([[0,499],[2,501],[3,502]]);});
- it('saves only the reviewed relations and preserves synopsis by default',async()=>{rpc.mockResolvedValue({data:{genres_saved:1,cast_saved:0},error:null});await saveTitleMetadata('title',[{genre_id:'drama',principal:true}],null);expect(rpc).toHaveBeenCalledWith('admin_save_title_metadata',{_title_id:'title',_genres:[{genre_id:'drama',principal:true}],_cast:undefined,_replace:false,_synopsis:null});});
- it('reports failed persistence rather than success',async()=>{rpc.mockResolvedValue({data:null,error:{message:'PIN expired'}});await expect(saveTitleMetadata('title',[],null)).rejects.toThrow('PIN expired');});
+ it('saves only the reviewed relations and preserves synopsis by default',async()=>{rpc.mockResolvedValue({data:{genres_saved:1,cast_saved:0},error:null});await saveTitleMetadata('title',[{genre_id:'drama',principal:true}]);expect(rpc).toHaveBeenCalledWith('admin_save_title_metadata',{_title_id:'title',_genres:[{genre_id:'drama',principal:true}],_replace:false,_synopsis:null});});
+ it('reports failed persistence rather than success',async()=>{rpc.mockResolvedValue({data:null,error:{message:'PIN expired'}});await expect(saveTitleMetadata('title',[])).rejects.toThrow('PIN expired');});
  it('translates source genres and removes external markup',()=>{expect(translatedGenres(['comedy','drama film','Drama','science-fiction','Animation','Unknown'])).toEqual(['Comédia','Drama','Ficção científica','Animação']);expect(plainText('<b>A &amp; B</b>')).toBe('A & B');});
 });
 describe('title intelligence administrative authorization',()=>{

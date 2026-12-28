@@ -6,7 +6,7 @@ beforeEach(()=>vi.clearAllMocks());
 describe('research access recovery',()=>{
  it.each([401,403])('requests PIN recovery after HTTP %s',async status=>{
   invoke.mockResolvedValue({data:null,error:{context:new Response(JSON.stringify({error:'Conta administradora e PIN válido necessários.'}),{status})}});
-  await expect(callIntelligence('buscar-ator',{nome:'Actor'})).rejects.toBeInstanceOf(IntelligenceAccessError);
+  await expect(callIntelligence('buscar-dados-titulo',{nome:'Title'})).rejects.toBeInstanceOf(IntelligenceAccessError);
  });
  it('does not request PIN recovery for provider failures',async()=>{
   invoke.mockResolvedValue({data:null,error:{context:new Response(JSON.stringify({error:'Fonte indisponível'}),{status:502})}});

@@ -5,15 +5,14 @@ import EditDetailsDialog from "./EditDetailsDialog";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 describe("details drafts across background updates", () => {
-  it("keeps the unsaved synopsis and cast when the same title is refreshed", () => {
-    const content = { id: "title-1", title: "Test series", synopsis: "Saved synopsis", cast_members: [{ name: "Saved actor" }] };
+  it("keeps the unsaved synopsis when the same title is refreshed", () => {
+    const content = { id: "title-1", title: "Test series", synopsis: "Saved synopsis" };
     const props = { open: true, onOpenChange: vi.fn(), content };
     const { rerender } = render(<EditDetailsDialog {...props} />);
     fireEvent.change(screen.getByDisplayValue("Saved synopsis"), { target: { value: "Unsaved synopsis" } });
-    fireEvent.change(screen.getByDisplayValue("Saved actor"), { target: { value: "Unsaved actor" } });
-    rerender(<EditDetailsDialog {...props} content={{ ...content, cast_members: [{ name: "Saved actor" }] }} />);
+    rerender(<EditDetailsDialog {...props} content={{ ...content }} />);
     expect(screen.getByDisplayValue("Unsaved synopsis")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("Unsaved actor")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add actor" })).not.toBeInTheDocument();
   });
 
   it("loads current details when switching to a different title", () => {

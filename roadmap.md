@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Remove the actor feature completely
-- [ ] Remove actor display, editing, queries and provider searches; keep genre and synopsis editing.
-- [ ] Remove saved actor records and disable actor persistence and the deployed actor search.
-- [ ] Verify genre saves, Details, database cleanup and regression checks.
+- [x] Remove actor display, editing, queries and provider searches; keep genre and synopsis editing.
+- [x] Remove all 47 saved actor records and relations; revoke actor table access, reject actor writes and delete the deployed actor search.
+- [x] Live database confirms zero actors/cast and blocked application access. Full suite: 240 passed, two existing skips; five isolated database tests verify retirement and preserved genre/PIN rules. Editor browser verified with simulated responses; real signed-in Details verification unavailable because the temporary session redirected to sign-in.
 
 ## Retire Reality Shows completely
 - [x] Archive the five active reality titles; confirm BL/GL titles are already archived, preserving history.
