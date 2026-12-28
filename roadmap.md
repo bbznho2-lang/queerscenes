@@ -1,5 +1,10 @@
 # Roadmap
 
+## Remove the actor feature completely
+- [ ] Remove actor display, editing, queries and provider searches; keep genre and synopsis editing.
+- [ ] Remove saved actor records and disable actor persistence and the deployed actor search.
+- [ ] Verify genre saves, Details, database cleanup and regression checks.
+
 ## Retire Reality Shows completely
 - [x] Archive the five active reality titles; confirm BL/GL titles are already archived, preserving history.
 - [x] Remove public references and creation/request choices, and block retired categories on shared catalog paths.
