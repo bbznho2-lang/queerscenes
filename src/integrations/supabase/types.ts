@@ -1139,6 +1139,7 @@ export type Database = {
       }
       title_requests: {
         Row: {
+          added_notified_at: string | null
           admin_hidden: boolean
           admin_reply: string | null
           country: string | null
@@ -1155,6 +1156,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          added_notified_at?: string | null
           admin_hidden?: boolean
           admin_reply?: string | null
           country?: string | null
@@ -1170,6 +1172,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          added_notified_at?: string | null
           admin_hidden?: boolean
           admin_reply?: string | null
           country?: string | null

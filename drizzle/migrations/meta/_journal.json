@@ -281,6 +281,13 @@
       "when": 1798499807775,
       "tag": "0039_retire_actor_feature",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798508758571,
+      "tag": "0040_protect_account_identity_comments_notifications_and_click_dates",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Selected account, comment, notification and analytics protections
+- [x] Bind profile emails to account identity, restrict comments to public titles, persist one availability notification per request, and stamp click dates on the server.
+- [x] Forty-six focused tests passed, including 23 isolated PostgreSQL cases; live queries confirm canonical emails, four deployed triggers and both comment policies. Three grouped selected issues marked fixed; all other findings unchanged. No real payment, account or comment submitted during checks.
+
 ## Remove the actor feature completely
 - [x] Remove actor display, editing, queries and provider searches; keep genre and synopsis editing.
 - [x] Remove all 47 saved actor records and relations; revoke actor table access, reject actor writes and delete the deployed actor search.
