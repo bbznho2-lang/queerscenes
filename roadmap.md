@@ -1,5 +1,9 @@
 # Roadmap
 
+## Remove remaining intelligent block from title editing
+- [x] Remove the research block from both new and existing title dialogs and stop pencil-triggered automatic research; preserve normal title and episode fields.
+- [x] Twenty focused tests passed; desktop/mobile new/existing editors show normal fields without research/actors and complete simulated saves. Build OK; no live catalog writes or real administrator session exercised.
+
 ## Selected account, comment, notification and analytics protections
 - [x] Bind profile emails to account identity, restrict comments to public titles, persist one availability notification per request, and stamp click dates on the server.
 - [x] Forty-six focused tests passed, including 23 isolated PostgreSQL cases; live queries confirm canonical emails, four deployed triggers and both comment policies. Three grouped selected issues marked fixed; all other findings unchanged. No real payment, account or comment submitted during checks.

@@ -8,7 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { loadAdminEpisodes } from "@/lib/admin-episodes";
 import { Plus, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
-import TitleMetadataEditor, { type MetadataEditorHandle } from "@/components/TitleMetadataEditor";
 
 interface ContentItem {
   id: string;
@@ -45,7 +44,6 @@ interface Props {
   content: ContentItem | null;
   onSaved: () => void;
   defaults?: { section: string; type: string };
-  searchOnOpen?: boolean;
 }
 
 const toUiSection = (dbSection?: string) => {
@@ -59,7 +57,7 @@ const toDbSection = (uiSection: string) => {
 };
 
 
-const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, searchOnOpen = false }: Props) => {
+const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults }: Props) => {
   const [title, setTitle] = useState("");
   const [year, setYear] = useState(2025);
   const [tag, setTag] = useState("Drama");
@@ -77,8 +75,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
   const [saving, setSaving] = useState(false);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [metadataReady, setMetadataReady] = useState(false);
-  const metadataEditor = useRef<MetadataEditorHandle>(null);
   const persistedContentId = useRef<string | undefined>(content?.id);
   const loadedEpisodes = useRef(new Map<string, string>());
   const currentContent = useRef(content);
@@ -169,7 +165,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
   };
 
   const handleSave = async () => {
-    if (loadingLinks || loadError || saving || !metadataReady) return;
+    if (loadingLinks || loadError || saving) return;
     setSaving(true);
     try {
       let bannerUrl = content?.banner_url || null;
@@ -224,7 +220,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
         contentId = data.id;
         persistedContentId.current = contentId;
       }
-      if (contentId) await metadataEditor.current?.save(contentId);
 
 
       if (contentId && (type === "serie" || type === "novela" || type === "anime" || type === "animation" || type === "reality")) {
@@ -339,7 +334,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
         </DialogHeader>
 
         <div className="space-y-4">
-          {open && searchOnOpen && content && <TitleMetadataEditor key={`${content.id}-${open}`} ref={metadataEditor} titleId={content.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} searchOnOpen={{nome:content.title,serie:content.type!=="filme"}} />}
           <div>
             <label className="text-sm text-muted-foreground">Title</label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-muted border-border" />
@@ -405,7 +399,6 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
             />
           </div>
 
-          {open && !(searchOnOpen && content) && <TitleMetadataEditor key={`${content?.id || "new"}-${open}`} ref={metadataEditor} titleId={content?.id} title={title} year={year} type={type} synopsis={synopsis} onSynopsis={setSynopsis} onReady={setMetadataReady} />}
 
           {(type === "filme") && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/20">
@@ -597,7 +590,7 @@ const EditContentDialog = ({ open, onOpenChange, content, onSaved, defaults, sea
             </div>
           )}
 
-          <Button onClick={handleSave} disabled={saving || loadingLinks || loadError || !metadataReady} className="w-full bg-primary text-primary-foreground rounded-full glow-purple gap-2">
+          <Button onClick={handleSave} disabled={saving || loadingLinks || loadError} className="w-full bg-primary text-primary-foreground rounded-full glow-purple gap-2">
             <Save className="w-4 h-4" />
             {saving ? "Saving..." : loadingLinks ? "Loading..." : "Save"}
           </Button>

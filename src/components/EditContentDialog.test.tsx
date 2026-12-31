@@ -15,14 +15,6 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { ...mocks, rpc: (.
   return builder;
 } } }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
-vi.mock("@/components/TitleMetadataEditor", async () => {
-  const React = await import("react");
-  return { default: React.forwardRef((props: any, ref) => {
-    React.useEffect(() => props.onReady(true), [props.onReady]);
-    React.useImperativeHandle(ref, () => ({ save: async () => {} }));
-    return null;
-  }) };
-});
 const oldUrl = "https://example.com/old-video";
 const newUrl = "https://example.com/new-video";
 const content = { id: "title-1", title: "Series test", year: 2026, tag: "Drama", type: "serie", section: "series", position: 1, is_premium: true, banner_url: null, player_url: oldUrl };
@@ -39,6 +31,19 @@ beforeEach(() => {
 });
 
 describe("video link editing", () => {
+  it.each([null, content])("saves without the retired research editor or metadata requests (%j)", async item => {
+    const onSaved = vi.fn();
+    render(<EditContentDialog open content={item} onOpenChange={vi.fn()} onSaved={onSaved} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save$/ })).toBeEnabled());
+    expect(screen.queryByRole("region", { name: "Cadastro inteligente" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Buscar ator|Buscar dados do título|Sugerir gêneros|Add actor/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(item ? ["admin_get_contents_v2", "admin_get_episodes"] : []);
+    expect(mocks.from.mock.calls.map(([name]) => name)).toEqual(["contents"]);
+    expect(mocks.update.mock.calls.concat(mocks.insert.mock.calls)[0][0]).not.toHaveProperty("cast_members");
+  });
+
   it.each(["anime", "animation"])("creates a new %s in Animation & Anime", async type => {
     const onSaved = vi.fn();
     render(<EditContentDialog open content={null} defaults={{ section: "animation-anime", type }} onOpenChange={vi.fn()} onSaved={onSaved} />);
